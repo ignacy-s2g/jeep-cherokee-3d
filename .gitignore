@@ -1,0 +1,8 @@
+# Instrukcja serwisowa jest chroniona prawem autorskim i zostaje poza repozytorium.
+*.pdf
+node_modules/
+__pycache__/
+*.blend
+*.blend1
+/tmp/
+/shots/
