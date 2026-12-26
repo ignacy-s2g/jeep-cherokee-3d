@@ -1,0 +1,323 @@
+{
+  "grupy": [
+    {"id": "sprawdzasz", "nazwa": "Sprawdzisz bez narzędzi", "opis": "Od tego warto zacząć znajomość z autem."},
+    {"id": "wymieniasz", "nazwa": "Wymienia się co jakiś czas", "opis": "Terminy policzymy w następnym etapie."},
+    {"id": "poznaj", "nazwa": "Warto wiedzieć, co to jest", "opis": "Rzadko wymagają uwagi, ale łatwo je pomylić."},
+    {"id": "zewnatrz", "nazwa": "Na zewnątrz", "opis": "Widać je bez otwierania maski."}
+  ],
+  "czesci": [
+    {
+      "id": "bagnet_oleju", "obiekty": ["bagnet_oleju"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [-38, 45, 1.35],
+      "nazwa": "Bagnet oleju", "en": "Engine oil dipstick", "skrot": "co 800 km",
+      "gdzie": "Z tyłu silnika, po stronie pasażera.",
+      "poco": "Pokazuje, ile oleju jest w silniku. Olej smaruje i chłodzi ruchome części.",
+      "kroki": [
+        "Rozgrzej silnik przez około 5 minut, postaw auto równo i zgaś.",
+        "Odczekaj około 10 minut, aż olej spłynie na dół.",
+        "Wyjmij bagnet, wytrzyj do czysta i włóż z powrotem do oporu.",
+        "Wyjmij jeszcze raz. Olej ma sięgać między znaki ADD i SAFE."
+      ],
+      "uwaga": "Nie dolewaj ponad znak SAFE. Nadmiar oleju się pieni, a ciśnienie oleju może spaść.",
+      "strony": [1035]
+    },
+    {
+      "id": "korek_oleju", "obiekty": ["korek_oleju"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [14, 48, 1.4],
+      "nazwa": "Korek wlewu oleju", "en": "Oil filler cap", "skrot": "tu dolewasz olej",
+      "gdzie": "Na wierzchu silnika.",
+      "poco": "Tędy dolewa się olej silnikowy.",
+      "kroki": [
+        "Najpierw sprawdź poziom bagnetem.",
+        {"t": "Dolewaj po trochu, najwyżej ćwierć litra naraz, i za każdym razem sprawdź bagnet.", "nasze": true}
+      ],
+      "uwaga": "Nie lej ponad znak SAFE na bagnecie.",
+      "strony": [1035]
+    },
+    {
+      "id": "zbiornik_plynu_chlodniczego", "obiekty": ["zbiornik_plynu_chlodniczego"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [-42, 48, 1.3],
+      "nazwa": "Zbiornik płynu chłodniczego", "en": "Coolant reserve tank", "skrot": "na zimnym silniku",
+      "gdzie": "Po stronie pasażera, za akumulatorem.",
+      "poco": "Przyjmuje płyn, który gorący układ wypycha, i oddaje go, gdy silnik stygnie.",
+      "kroki": [
+        "Poczekaj, aż silnik będzie zimny.",
+        "Spójrz przez ściankę zbiornika. Płyn ma sięgać między znaki ADD i FULL.",
+        "Dolewaj tylko tutaj: pół na pół płyn na bazie glikolu etylenowego i woda o małej zawartości minerałów."
+      ],
+      "uwaga": {"t": "Jeśli płynu ciągle ubywa, układ gdzieś przecieka. Samo dolewanie tego nie naprawi.", "nasze": true},
+      "strony": [219, 236, 237]
+    },
+    {
+      "id": "plyn_hamulcowy", "obiekty": ["plyn_hamulcowy"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [30, 42, 1.45], "punkt": [0.45, 0.93, -0.27],
+      "nazwa": "Płyn hamulcowy", "en": "Brake fluid reservoir", "skrot": "do znaku FULL",
+      "gdzie": "Przy ścianie między silnikiem a kabiną, po stronie kierowcy.",
+      "poco": "Przenosi nacisk pedału na hamulce.",
+      "kroki": [
+        "Znajdź znaki ADD i FULL z boku zbiorniczka. Płyn ma sięgać znaku FULL.",
+        "Zapamiętaj poziom. Powolny spadek jest normalny, bo zużywają się okładziny."
+      ],
+      "uwaga": "Wyraźnie niski poziom może oznaczać wyciek. Wtedy nie jedź, tylko oddaj auto do sprawdzenia. Dolewaj wyłącznie DOT 3 ze szczelnie zamkniętego opakowania.",
+      "strony": [162, 166, 171]
+    },
+    {
+      "id": "wspomaganie", "obiekty": ["wspomaganie"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [26, 50, 1.25],
+      "nazwa": "Płyn wspomagania", "en": "Power steering fluid reservoir", "skrot": "to nie jest ATF",
+      "gdzie": "Z przodu silnika, po stronie kierowcy. Zbiorniczek siedzi na pompie.",
+      "poco": "Dzięki niemu kierownicą kręci się lekko.",
+      "kroki": [
+        "Zgaś silnik.",
+        "Wytrzyj korek, żeby brud nie wpadł do środka, i odkręć go.",
+        "Odczytaj miarkę. Zimny płyn ma sięgać znaku COLD."
+      ],
+      "uwaga": "Lej tylko płyn do wspomagania. Płyn do automatycznej skrzyni (ATF) tu nie pasuje. Nie przelewaj.",
+      "strony": [1295, 1300, 1301]
+    },
+    {
+      "id": "bagnet_skrzyni", "obiekty": ["bagnet_skrzyni"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [-34, 42, 1.35],
+      "nazwa": "Bagnet automatycznej skrzyni", "en": "Transmission dipstick", "skrot": "po 25 km jazdy",
+      "gdzie": "Z tyłu, przy ścianie kabiny, po stronie pasażera.",
+      "poco": "Pokazuje poziom płynu w skrzyni AW4.",
+      "kroki": [
+        "Przejedź około 25 km, żeby płyn się rozgrzał, i stań równo.",
+        "Przy pracującym silniku wciśnij hamulec, przesuń dźwignię przez wszystkie położenia i wróć na P.",
+        "Zaciągnij hamulec ręczny. Nie gaś silnika.",
+        "Wytrzyj uchwyt i wyjmij bagnet. Płyn ma sięgać znaku FULL."
+      ],
+      "uwaga": "Dolewaj tylko Dexron IIE/Mercon, po trochu. Nie przelewaj.",
+      "strony": [1521]
+    },
+    {
+      "id": "spryskiwacze", "obiekty": ["spryskiwacze"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [36, 52, 1.2],
+      "nazwa": "Płyn do spryskiwaczy", "en": "Washer fluid reservoir", "skrot": "przy tankowaniu",
+      "gdzie": "W przednim rogu po stronie kierowcy. Zbiornik jest schowany w błotniku, widać tylko wlew.",
+      "poco": "Jeden zbiornik zasila przednią i tylną szybę.",
+      "kroki": [
+        "Sprawdzaj przy każdym tankowaniu i dolewaj w razie potrzeby.",
+        {"t": "Przed zimą wlej płyn zimowy. Zamarznięta woda potrafi rozsadzić zbiornik i pompkę.", "nasze": true}
+      ],
+      "strony": [18, 413]
+    },
+    {
+      "id": "akumulator", "obiekty": ["akumulator"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [-32, 48, 1.5],
+      "nazwa": "Akumulator", "en": "Battery", "skrot": "12,6 V to pełny",
+      "gdzie": "W przednim rogu po stronie pasażera.",
+      "poco": "Uruchamia silnik i zasila auto, gdy silnik stoi.",
+      "kroki": [
+        "Raz w miesiącu obejrzyj klemy. Mają być czyste i dobrze dokręcone.",
+        "Napięcie zmierz miernikiem po postoju: 12,6 V to pełny, 12,4 V trzy czwarte, 12,2 V połowa, 12,0 V jedna czwarta.",
+        "Zajrzyj na półkę pod akumulatorem. Rdzę usuń szczotką drucianą i ciepłą wodą z sodą oczyszczoną, a gołą blachę zamaluj."
+      ],
+      "uwaga": "Przy odłączaniu zacznij od klemy ujemnej.",
+      "strony": [18, 291, 297]
+    },
+    {
+      "id": "filtr_powietrza", "obiekty": ["filtr_powietrza"], "grupa": "wymieniasz", "widok": "silnik", "kamera": [40, 48, 1.6],
+      "nazwa": "Filtr powietrza", "en": "Air cleaner element", "skrot": "trzy zatrzaski",
+      "gdzie": "Czarna skrzynka po stronie kierowcy.",
+      "poco": "Zatrzymuje kurz, zanim powietrze trafi do silnika.",
+      "kroki": [
+        "Zgaś silnik. Zdejmij z pokrywy rurę powietrza, zacisk ściśniesz szczypcami.",
+        "Odegnij trzy zatrzaski i zdejmij pokrywę.",
+        "Wyjmij stary wkład i wyczyść skrzynkę w środku.",
+        "Włóż nowy wkład, dociśnij pokrywę, zapnij zatrzaski i załóż rurę."
+      ],
+      "strony": [1253]
+    },
+    {
+      "id": "filtr_oleju", "obiekty": ["filtr_oleju"], "grupa": "wymieniasz", "widok": "silnik", "kamera": [-84, 56, 1.3],
+      "nazwa": "Filtr oleju", "en": "Oil filter", "skrot": "gwint calowy",
+      "gdzie": "Nisko z boku silnika, po stronie pasażera.",
+      "poco": "Zatrzymuje zanieczyszczenia z oleju. Wymienia się go razem z olejem.",
+      "kroki": [
+        "Przy zakupie sprawdź gwint: ma być calowy, 3/4 × 16.",
+        "Nowy filtr dokręca się ręką: jeden pełny obrót od chwili, gdy uszczelka dotknie silnika."
+      ],
+      "uwaga": "Filtr z gwintem metrycznym grozi wyciekiem oleju i zniszczeniem silnika.",
+      "strony": [19, 1036]
+    },
+    {
+      "id": "aparat_zaplonowy", "obiekty": ["aparat_zaplonowy"], "grupa": "wymieniasz", "widok": "silnik", "kamera": [-52, 48, 1.4], "punkt": [-0.211, 0.724, -0.128],
+      "nazwa": "Aparat zapłonowy i przewody", "en": "Distributor, spark plug cables", "skrot": "kolejność ważna",
+      "gdzie": "Z boku silnika, po stronie pasażera.",
+      "poco": "Rozdziela prąd z cewki na sześć świec we właściwej kolejności.",
+      "kroki": [
+        "Zgaś silnik, zdejmij kopułkę i wytrzyj ją suchą ściereczką bez kłaczków.",
+        "Szukaj pęknięć, ciemnych ścieżek i wyłamanych gniazd."
+      ],
+      "uwaga": "Nie zamieniaj przewodów miejscami. Kolejność zapłonu to 1-5-3-6-2-4, a cylinder 1 jest z przodu.",
+      "strony": [331, 1086]
+    },
+    {
+      "id": "pasek", "obiekty": ["pasek"], "grupa": "wymieniasz", "widok": "silnik", "kamera": [-16, 64, 1.45], "punkt": [-0.159, 0.909, 0.333],
+      "nazwa": "Pasek osprzętu", "en": "Accessory drive belt", "skrot": "naklejka pod maską",
+      "gdzie": "Z przodu silnika, owinięty wokół kół pasowych.",
+      "poco": "Napędza pompę wody, alternator, wspomaganie i klimatyzację.",
+      "kroki": [
+        {"t": "Zgaś silnik, wyjmij kluczyk i obejrzyj pasek z latarką. Szukaj pęknięć, strzępów i tłustych plam.", "nasze": true},
+        "Przebieg paska porównaj z naklejką pod maską. Gdy różni się od rysunku w instrukcji, rację ma naklejka."
+      ],
+      "uwaga": "Nie zbliżaj rąk ani luźnego ubrania, gdy silnik pracuje.",
+      "strony": [235, 250, 251]
+    },
+    {
+      "id": "bezpieczniki", "obiekty": ["bezpieczniki"], "grupa": "poznaj", "widok": "silnik", "kamera": [-44, 50, 1.3],
+      "nazwa": "Bezpieczniki pod maską", "en": "Power distribution center (PDC)", "skrot": "opis w pokrywie",
+      "gdzie": "Po stronie pasażera, za akumulatorem.",
+      "poco": "Chronią najważniejsze obwody, między innymi wtrysk, zapłon i pompę paliwa.",
+      "kroki": [
+        "Opis bezpieczników jest w pokrywie skrzynki.",
+        "Druga skrzynka jest w kabinie, za osłoną progu po stronie pasażera. Tam są też szczypce i zapasowe bezpieczniki.",
+        "Pompa paliwa ma bezpiecznik 22, a wtrysk i zapłon 21."
+      ],
+      "uwaga": {"t": "Zakładaj bezpiecznik o tej samej wartości. Mocniejszy może spalić przewody.", "nasze": true},
+      "strony": [475, 476, 554, 555, 581, 583]
+    },
+    {
+      "id": "alternator", "obiekty": ["alternator"], "grupa": "poznaj", "widok": "silnik", "kamera": [-4, 71, 1.35], "punkt": [-0.321, 0.606, 0.174],
+      "nazwa": "Alternator", "en": "Generator", "skrot": "ładuje akumulator",
+      "gdzie": "Z przodu silnika, nisko po stronie pasażera.",
+      "poco": "Ładuje akumulator i zasila auto, gdy silnik pracuje.",
+      "kroki": [
+        {"t": "Gdy w czasie jazdy zapali się lampka akumulatora, wyłącz zbędne odbiorniki i jedź prosto do warsztatu.", "nasze": true}
+      ],
+      "strony": [251]
+    },
+    {
+      "id": "chlodnica", "obiekty": ["chlodnica"], "grupa": "poznaj", "widok": "silnik", "kamera": [10, 74, 1.75], "punkt": [0.366, 0.965, 0.44],
+      "nazwa": "Chłodnica i jej korek", "en": "Radiator, pressure cap", "skrot": "nie otwieraj gorącej",
+      "gdzie": "Z samego przodu, za grillem. Korek jest po stronie kierowcy.",
+      "poco": "Oddaje ciepło silnika do powietrza.",
+      "kroki": [
+        "Poziom płynu sprawdzaj w zbiorniku płynu chłodniczego, nie tutaj.",
+        "Co jakiś czas obejrzyj węże. Popękane, kruche albo spuchnięte trzeba wymienić."
+      ],
+      "uwaga": "Nie odkręcaj korka na gorąco. Po jeździe odczekaj co najmniej 15 minut, a potem ściśnij górny wąż przez szmatę i sprawdź, czy nie ma ciśnienia.",
+      "strony": [218, 236, 237, 254]
+    },
+    {
+      "id": "wentylator", "obiekty": ["wentylator"], "grupa": "poznaj", "widok": "silnik", "kamera": [46, 76, 1.5],
+      "nazwa": "Wentylator", "en": "Cooling fan", "skrot": "ręce z daleka",
+      "gdzie": "Za chłodnicą.",
+      "poco": "Przeciąga powietrze przez chłodnicę.",
+      "kroki": [
+        "Przy zakupie szukaj wersji „reverse”. Wentylator i pompa wody kręcą się tu w lewo."
+      ],
+      "uwaga": "Nie zbliżaj rąk ani luźnego ubrania, gdy silnik pracuje. Nie stawaj na wprost wentylatora.",
+      "strony": [222, 235]
+    },
+    {
+      "id": "sterownik", "obiekty": ["sterownik"], "grupa": "poznaj", "widok": "silnik", "kamera": [-8, 58, 1.3],
+      "nazwa": "Sterownik silnika", "en": "Powertrain control module (PCM)", "skrot": "zapisuje kody błędów",
+      "gdzie": "Na ścianie błotnika po stronie kierowcy, obok filtra powietrza.",
+      "poco": "Komputer, który steruje wtryskiem i zapłonem oraz zapisuje kody błędów.",
+      "kroki": [
+        "Kod błędu wskazuje obwód, a nie zepsutą część. Nie kupuj części tylko na podstawie kodu."
+      ],
+      "uwaga": {"t": "Nie kieruj tu myjki ciśnieniowej.", "nasze": true},
+      "strony": [327, 1251, 1915]
+    },
+    {
+      "id": "dmuchawa", "obiekty": ["dmuchawa"], "grupa": "poznaj", "widok": "silnik", "kamera": [-24, 40, 1.4],
+      "nazwa": "Silnik nawiewu", "en": "Blower motor", "skrot": "powietrze do kabiny",
+      "gdzie": "W ścianie między silnikiem a kabiną, po stronie pasażera.",
+      "poco": "Wdmuchuje powietrze do kabiny.",
+      "kroki": [
+        "Nie dmucha wcale? Podejrzane są bezpiecznik, przewody, opornik, przekaźnik i włącznik.",
+        "Nie działa tylko na niektórych biegach? Winny jest opornik albo włącznik."
+      ],
+      "uwaga": "W aucie z klimatyzacją wymiana wymaga rozpięcia jej przewodów. To praca dla warsztatu.",
+      "strony": [1834, 1845]
+    },
+    {
+      "id": "osuszacz", "obiekty": ["osuszacz"], "grupa": "poznaj", "widok": "silnik", "kamera": [-36, 44, 1.3],
+      "nazwa": "Zasobnik klimatyzacji", "en": "A/C accumulator", "skrot": "pod ciśnieniem",
+      "gdzie": "Metalowa puszka przy ścianie kabiny, po stronie pasażera.",
+      "poco": "Zatrzymuje wilgoć i ciekły czynnik, zanim trafią do sprężarki.",
+      "kroki": [
+        "W tym aucie jest czynnik R-134a. Innego nie wolno użyć."
+      ],
+      "uwaga": "Układ jest pod wysokim ciśnieniem. Niczego tu nie odkręcaj, naprawy zostaw warsztatowi.",
+      "strony": [1823, 1825, 1828]
+    },
+    {
+      "id": "kolo", "obiekty": ["kolo_LP", "kolo_PP", "kolo_LT", "kolo_PT"], "grupa": "zewnatrz", "widok": "nadwozie", "kamera": [66, 9, 2.7],
+      "nazwa": "Koło i opona", "en": "Wheel and tire", "skrot": "co miesiąc",
+      "poco": "Ciśnienie w oponie decyduje o prowadzeniu i o tym, jak szybko zużywa się bieżnik.",
+      "kroki": [
+        "Raz w miesiącu sprawdź ciśnienie i obejrzyj opony.",
+        "Właściwe ciśnienie jest na naklejce na aucie. Instrukcja go nie podaje.",
+        "Starte brzegi bieżnika to za mało powietrza, starty środek to za dużo.",
+        "Po zmianie koła dokręcaj nakrętki na krzyż, stopniowo, do 115–150 N·m. Nie smaruj gwintu."
+      ],
+      "uwaga": "Wszystkie cztery opony mają mieć ten sam rozmiar. Nakrętki mają gwint calowy 1/2 × 20.",
+      "strony": [18, 1686, 1693, 1694]
+    },
+    {
+      "id": "lampy_przod", "obiekty": ["lampy_przod"], "grupa": "zewnatrz", "widok": "nadwozie", "kamera": [26, 9, 2.9], "punkt": [0.55, 0.84, 0.56], "cel": [0.3, 0.78, 0.5],
+      "nazwa": "Reflektory", "en": "Headlamps", "skrot": "żarówki H4",
+      "poco": "Światła mijania, drogowe i pozycyjne oraz kierunkowskazy.",
+      "kroki": [
+        "Raz w miesiącu sprawdź, czy świecą wszystkie światła.",
+        "Kupuj żarówki europejskie: reflektor H4, pozycyjne T4W, kierunkowskaz P27/7W."
+      ],
+      "uwaga": "Tabela na s. 442 dotyczy aut z USA i podaje inne żarówki.",
+      "strony": [18, 442, 445]
+    },
+    {
+      "id": "lampa_tyl", "obiekty": ["lampa_tyl_L", "lampa_tyl_P"], "grupa": "zewnatrz", "widok": "nadwozie", "kamera": [152, 9, 2.4],
+      "nazwa": "Lampa tylna", "en": "Tail lamp", "skrot": "żarówki P27/7W",
+      "poco": "Światło pozycyjne, stop, kierunkowskaz, cofania i przeciwmgłowe.",
+      "kroki": [
+        "Wszystkie te żarówki są jednego typu: P27/7W.",
+        {"t": "Światła stop sprawdź z drugą osobą albo w odbiciu od ściany.", "nasze": true}
+      ],
+      "strony": [445]
+    },
+    {
+      "id": "wycieraczki", "obiekty": ["wycieraczki", "wycieraczka_tyl"], "grupa": "zewnatrz", "widok": "nadwozie", "kamera": [18, 32, 2.7], "punkt": [-0.42, 1.19, -0.66],
+      "nazwa": "Wycieraczki", "en": "Wiper blades", "skrot": "45 cm przód, 33 cm tył",
+      "kroki": [
+        "Z przodu są dwa pióra po 45 cm (18 cali), z tyłu jedno 33 cm (13 cali).",
+        "Sama guma nie jest wymienna. Kupujesz całe pióro."
+      ],
+      "uwaga": "Nie czyść gumy środkami na bazie ropy, szybko ją niszczą.",
+      "strony": [412]
+    },
+    {
+      "id": "wlew_paliwa", "obiekty": ["wlew_paliwa"], "grupa": "zewnatrz", "widok": "nadwozie", "kamera": [112, 12, 2.4],
+      "nazwa": "Wlew paliwa", "en": "Fuel filler", "skrot": "zwykła 95",
+      "gdzie": "Z tyłu, po stronie kierowcy.",
+      "kroki": [
+        "Tankuj zwykłą benzynę bezołowiową. Wyższa liczba oktanowa nic temu silnikowi nie daje.",
+        {"t": "Instrukcja podaje liczbę 87 w skali amerykańskiej. Europejska 95 ją spełnia.", "nasze": true},
+        "Dodatek 10% etanolu jest dopuszczony, więc E10 też pasuje."
+      ],
+      "uwaga": "Nie tankuj benzyny z metanolem.",
+      "strony": [1205, 1206]
+    },
+    {
+      "id": "podszybie", "obiekty": ["podszybie"], "grupa": "zewnatrz", "widok": "nadwozie", "kamera": [16, 36, 2.3], "punkt": [0.5, 1.1, -0.58],
+      "nazwa": "Wlot powietrza pod szybą", "en": "Cowl top opening", "skrot": "wybieraj liście",
+      "gdzie": "Między maską a przednią szybą.",
+      "poco": "Tędy świeże powietrze trafia do nawiewu.",
+      "kroki": [
+        {"t": "Wiosną i jesienią wybierz liście.", "nasze": true},
+        {"t": "Po deszczu sprawdź, czy woda spływa. Gdzie stoi, tam zaczyna się rdza.", "nasze": true}
+      ],
+      "strony": [1822]
+    }
+  ],
+  "nazwy": {
+    "maska_poszycie": "Maska", "maska_spod": "Maska", "pas_przedni": "Pas przedni", "atrapa": "Grill",
+    "blotnik_przod_L": "Lewy przedni błotnik", "blotnik_przod_P": "Prawy przedni błotnik",
+    "blotnik_tyl_L": "Lewy tylny błotnik", "blotnik_tyl_P": "Prawy tylny błotnik",
+    "drzwi_przod_L": "Drzwi kierowcy", "drzwi_przod_P": "Drzwi pasażera",
+    "drzwi_tyl_L": "Lewe tylne drzwi", "drzwi_tyl_P": "Prawe tylne drzwi",
+    "klamka_przod_L": "Klamka", "klamka_przod_P": "Klamka", "klamka_tyl_L": "Klamka", "klamka_tyl_P": "Klamka",
+    "lusterko_L": "Lewe lusterko", "lusterko_P": "Prawe lusterko", "klapa": "Klapa bagażnika", "dach": "Dach",
+    "rynienka_L": "Rynienka dachowa", "rynienka_P": "Rynienka dachowa",
+    "slupek_A_L": "Lewy słupek szyby", "slupek_A_P": "Prawy słupek szyby", "antena": "Antena", "szyba_przod": "Przednia szyba",
+    "prog_L": "Lewy próg", "prog_P": "Prawy próg", "nadkole_L": "Lewe nadkole", "nadkole_P": "Prawe nadkole",
+    "zderzak_przod": "Przedni zderzak", "zderzak_tyl": "Tylny zderzak", "fartuch": "Fartuch pod zderzakiem",
+    "wnetrze": "Wnętrze", "podwozie": "Podwozie i napęd", "silnik": "Silnik 4.0", "osprzet": "Osprzęt silnika",
+    "weze": "Węże", "wiazki": "Wiązka przewodów", "komora_blachy": "Blachy komory silnika"
+  }
+}

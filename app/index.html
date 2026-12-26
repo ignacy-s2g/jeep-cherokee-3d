@@ -10,9 +10,9 @@
 <body>
 
 <main id="app">
-  <section id="scena" aria-label="Model auta">
+  <section id="scena" data-widok="nadwozie" aria-label="Model auta">
     <canvas id="plotno" role="img" aria-label="Jeep Cherokee w garażu, model 3D. Wszystkie części są też na liście obok."></canvas>
-    <svg id="linie" aria-hidden="true"><path id="odnosnik" d=""/></svg>
+    <svg id="linie" aria-hidden="true"><path id="odnosnik" d=""/><circle id="cel" r="0"/></svg>
     <div id="kropki" aria-hidden="true"></div>
     <div id="metka" aria-hidden="true" hidden></div>
 
@@ -26,8 +26,9 @@
     <div id="kolory" hidden>
       <h2 id="kolory-tytul">Lakier z 1999 roku</h2>
       <div id="probki" role="radiogroup" aria-labelledby="kolory-tytul"></div>
+      <p id="nazwa-lakieru" role="status"></p>
       <label class="przelacznik" for="grill">
-        <input id="grill" type="checkbox" checked>
+        <input id="grill" type="checkbox">
         <span>Grill w kolorze auta</span>
       </label>
     </div>
