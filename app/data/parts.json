@@ -8,9 +8,9 @@
   "czesci": [
     {
       "id": "bagnet_oleju", "obiekty": ["bagnet_oleju"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [-38, 45, 1.35],
-      "nazwa": "Bagnet oleju", "en": "Engine oil dipstick", "skrot": "co 800 km",
+      "nazwa": "Bagnet oleju", "en": "Engine oil dipstick", "skrot": "przy tankowaniu",
       "gdzie": "Z tyłu silnika, po stronie pasażera.",
-      "poco": "Pokazuje, ile oleju jest w silniku. Olej smaruje i chłodzi ruchome części.",
+      "poco": "Pokazuje, ile oleju jest w silniku. Sprawdzaj przy każdym tankowaniu, najrzadziej co 800 km.",
       "kroki": [
         "Rozgrzej silnik przez około 5 minut, postaw auto równo i zgaś.",
         "Odczekaj około 10 minut, aż olej spłynie na dół.",
@@ -18,7 +18,7 @@
         "Wyjmij jeszcze raz. Olej ma sięgać między znaki ADD i SAFE."
       ],
       "uwaga": "Nie dolewaj ponad znak SAFE. Nadmiar oleju się pieni, a ciśnienie oleju może spaść.",
-      "strony": [1035]
+      "strony": [18, 1035]
     },
     {
       "id": "korek_oleju", "obiekty": ["korek_oleju"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [14, 48, 1.4],
@@ -164,7 +164,7 @@
       "poco": "Chronią najważniejsze obwody, między innymi wtrysk, zapłon i pompę paliwa.",
       "kroki": [
         "Opis bezpieczników jest w pokrywie skrzynki.",
-        "Druga skrzynka jest w kabinie, za osłoną progu po stronie pasażera. Tam są też szczypce i zapasowe bezpieczniki.",
+        "Druga skrzynka jest w kabinie, z boku przy nogach pasażera, za zatrzaskiwaną klapką. Na odwrocie klapki są szczypce i miejsca na zapasowe bezpieczniki.",
         "Pompa paliwa ma bezpiecznik 22, a wtrysk i zapłon 21."
       ],
       "uwaga": {"t": "Zakładaj bezpiecznik o tej samej wartości. Mocniejszy może spalić przewody.", "nasze": true},

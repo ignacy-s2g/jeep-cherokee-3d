@@ -168,8 +168,15 @@ async function drobne(b, srv) {
   }
 
   // Limity z planu.
-  const bajty = fs.statSync(path.join(APP, 'model/xj.glb')).size, info = JSON.parse(fs.readFileSync(path.join(APP, 'model/info.json')));
-  sprawdz('model: do 3 MB i do 150 tys. trójkątów', bajty <= 3e6 && info.trojkaty <= 150000 && info.bajty === bajty, `${bajty} ${info.trojkaty}`);
+  const glb = fs.readFileSync(path.join(APP, '../model/xj.glb')), json = fs.readFileSync(path.join(APP, 'model/xj.json'));
+  const info = JSON.parse(fs.readFileSync(path.join(APP, 'model/info.json')));
+  sprawdz('model: do 3 MB i do 150 tys. trójkątów', glb.length <= 3e6 && info.trojkaty <= 150000, `${glb.length} ${info.trojkaty}`);
+  sprawdz('model na stronie to ten sam model', info.bajty === json.length && Buffer.from(JSON.parse(json).glb, 'base64').equals(glb));
+
+  // Claude podaje tylko znane typy plików: .glb i .bin kończą się błędem 415.
+  const pliki = fs.readdirSync(APP, {recursive: true, withFileTypes: true}).filter(p => p.isFile()).map(p => p.name);
+  const obcyTyp = pliki.filter(p => !/\.(html|css|js|json|png|woff2|txt)$/.test(p));
+  sprawdz('w app/ są tylko pliki, które Claude poda', !obcyTyp.length, obcyTyp.join(', '));
 }
 
 // Pozostałe rozmiary i ciemny motyw.

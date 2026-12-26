@@ -22,23 +22,31 @@ const lagodnie = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const mieszaj = (a, b, t) => a + (b - a) * t;
 const spokojnie = matchMedia('(prefers-reduced-motion: reduce)');
 
+// razem: obietnica z rozmiarem pliku, bo serwer go nie podaje
 async function pobierz(adres, razem, postep) {
   const odp = await fetch(adres);
   if (!odp.ok) throw new Error(`${adres}: ${odp.status}`);
   if (!odp.body?.getReader) return odp.arrayBuffer();
-  const czytnik = odp.body.getReader(), kawalki = [];
+  const czytnik = odp.body.getReader(), kawalki = [], calosc = await razem;
   let ile = 0;
   for (;;) {
     const {done, value} = await czytnik.read();
     if (done) break;
     kawalki.push(value);
     ile += value.length;
-    postep(Math.min(1, ile / razem));
+    postep(Math.min(1, ile / calosc));
   }
   const bufor = new Uint8Array(ile);
   let poz = 0;
   for (const k of kawalki) { bufor.set(k, poz); poz += k.length; }
   return bufor.buffer;
+}
+
+function zBase64(tekst) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(tekst).buffer;
+  const znaki = atob(tekst), bajty = new Uint8Array(znaki.length);
+  for (let i = 0; i < znaki.length; i++) bajty[i] = znaki.charCodeAt(i);
+  return bajty.buffer;
 }
 
 /* ---------- otoczenie ---------- */
@@ -174,9 +182,9 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   const srodowisko = {lakier: new T.Color('#1f3f86'), perla: true, grillWKolorze: false};
 
   /* --- wczytanie auta --- */
-  const info = await fetch('model/info.json').then(r => r.json()).catch(() => ({bajty: 2760448}));
-  const bufor = await pobierz('model/xj.glb', info.bajty, naPostep);
-  const gltf = await new Promise((ok, blad) => new T.GLTFLoader().parse(bufor, '', ok, blad));
+  const razem = fetch('model/info.json').then(r => r.json()).then(i => i.bajty).catch(() => 3.7e6);
+  const plik = JSON.parse(new TextDecoder().decode(await pobierz('model/xj.json', razem, naPostep)));
+  const gltf = await new Promise((ok, blad) => new T.GLTFLoader().parse(zBase64(plik.glb), '', ok, blad));
   const auto = gltf.scene;
   scena.add(auto);
   auto.updateMatrixWorld(true);
@@ -687,7 +695,8 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   // Jedyny ruch bez pytania: krótki najazd na początku.
   const start = WIDOKI.nadwozie;
   ustaw(new T.Vector3(...start.cel), 96 * RAD, 7 * RAD, odleglosc(start) * 1.12);
-  await renderer.compileAsync(scena, kamera).catch(() => {});
+  // Najwyżej 4 s: gdyby przeglądarka nie zgłosiła końca, auto i tak się pokaże.
+  await Promise.race([renderer.compileAsync(scena, kamera).catch(() => {}), new Promise(ok => setTimeout(ok, 4000))]);
   doWidoku('nadwozie', 1900);
   return api;
 }

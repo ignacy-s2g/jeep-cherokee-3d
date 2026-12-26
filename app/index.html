@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Mój Jeep Cherokee</title>
-<meta name="claude:search" content="Interaktywny model 3D Jeepa Cherokee XJ z 1999 roku w garażu. Można go obracać, otworzyć maskę, prześwietlić nadwozie i dotknąć części, żeby przeczytać po polsku, gdzie jest, do czego służy i jak ją sprawdzić. Instrukcja obsługi auta, atlas części, książka serwisowa w 3D.">
+<meta name="claude:search" content="Interaktywny model 3D Jeepa Cherokee XJ z 1999 roku w garażu. Można go obracać, otworzyć maskę, prześwietlić nadwozie i dotknąć części, żeby przeczytać po polsku, gdzie jest, do czego służy i jak ją sprawdzić. Atlas części i pomoc dla osób, które dopiero uczą się mechaniki.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="css/app.css">
+<link rel="modulepreload" href="js/scene.js">
+<link rel="modulepreload" href="vendor/three.js">
 </head>
 <body>
 
@@ -31,6 +33,7 @@
         <input id="grill" type="checkbox">
         <span>Grill w kolorze auta</span>
       </label>
+      <p class="cicho">Barwy są przybliżone. Kod Twojego lakieru jest na tabliczce w komorze silnika.</p>
     </div>
 
     <p id="podpowiedz" hidden>Obróć palcem. Dotknij części, żeby ją poznać.</p>

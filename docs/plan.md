@@ -79,7 +79,7 @@ Każdy etap kończy się nową wersją strony do obejrzenia i commitem.
    - Obraz odświeża się tylko w ruchu, żeby telefon się nie grzał. Gdy brakuje płynności, strona sama obniża rozdzielczość.
 4. **`app/js/ui.js` i `app/js/main.js`:** lista w czterech grupach, od „Sprawdzisz bez narzędzi”, karta części, wybór lakieru i grilla (start: niebieski i czarny), zapamiętanie wyboru. Lista działa także bez 3D.
 5. **`tests/ui.cjs`** i oglądanie zrzutów (niżej, w weryfikacji).
-6. **Publikacja prywatnej strony** przez `publish_files`: pliki z `app/` bez tego przedrostka. Jeśli serwer nie poda pliku `.glb`, zmieniam mu rozszerzenie na `.bin`.
+6. **Publikacja prywatnej strony** przez `publish_files`: pliki z `app/` bez tego przedrostka. Claude nie podaje plików `.glb` ani `.bin` (błąd 415, sprawdzone), więc model idzie jako tekst w pliku `.json`.
 7. **Commit, push i stop.** Dalej decydujesz Ty.
 8. **Jedna runda poprawek według Twoich zdjęć:** odcień lakieru, felgi, dodatki, osprzęt pod maską. Strona próbna nie czeka na zdjęcia.
 
@@ -179,7 +179,7 @@ Zakryj tablicę rejestracyjną i numer VIN, nie są mi potrzebne. Zdjęcia słu�
 
 ## Pliki
 
-Układ docelowy. W repozytorium są już `docs/`, `model/`, `app/model/xj.glb` i `app/vendor/`; reszta powstaje etapami.
+Układ docelowy. W repozytorium są już pliki etapu 0; reszta powstaje etapami.
 
 ```
 docs/notatki-z-instrukcji.md   notatki z pełnej lektury, z numerami stron
@@ -195,7 +195,8 @@ app/data/tasks.json   zadania, terminy A i B, zdarzenia, kroki, ryzyko, uwagi pr
 app/data/specs.json   wartości ze stroną, dosłownym cytatem i drugą wartością, gdy jest
 app/data/rust.json    punkty obchodu (etap 2)
 app/data/help.json    objawy i karty (etap 3)
-app/model/            xj.glb, cien.png (cień pod autem), info.json (rozmiar do paska postępu)
+app/model/            xj.json (model jako base64), cien.png (cień pod autem), info.json (rozmiar do paska postępu)
+model/xj.glb          ten sam model do podglądu w innych programach
 app/fonts/            czcionka Barlow (licencja OFL)
 app/vendor/           three.js 0.187.0 z GLTFLoader i OrbitControls
 model/build_xj.py     budowa modelu (bpy 5.3.1, Python 3.13) z geo.py, nadwozie.py, komora.py,

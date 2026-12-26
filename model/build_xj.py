@@ -1,8 +1,9 @@
-"""Buduje app/model/xj.glb.
+"""Buduje model/xj.glb oraz jego wersję dla strony: app/model/xj.json, cien.png i info.json.
 
 Uruchomienie (Python 3.13, pip install bpy==5.3.1 numpy):
-    python model/build_xj.py app/model/xj.glb
+    python model/build_xj.py
 """
+import base64
 import json
 import math
 import os
@@ -136,7 +137,18 @@ def ground_shadow(objs, path, w=128, h=216, rays=48):
                 + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
 
 
-def main(path, ao=True):
+def dla_strony(glb, katalog, trojkaty):
+    """Strona w Claude nie podaje plików .glb ani .bin (błąd 415), więc dostaje ten sam model jako base64 w JSON."""
+    cel = os.path.join(katalog, 'xj.json')
+    with open(glb, 'rb') as f, open(cel, 'w') as g:
+        json.dump({'format': 'glb, base64', 'glb': base64.b64encode(f.read()).decode()}, g)
+        g.write('\n')
+    with open(os.path.join(katalog, 'info.json'), 'w') as f:  # rozmiar dla paska postępu
+        json.dump({'bajty': os.path.getsize(cel), 'trojkaty': trojkaty}, f)
+        f.write('\n')
+
+
+def main(path, strona, ao=True):
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -169,15 +181,15 @@ def main(path, ao=True):
                               export_active_vertex_color_when_no_material=True, export_extras=False,
                               export_cameras=False, export_lights=False)
     zmniejsz.shrink(path, path)
-    here = os.path.dirname(os.path.abspath(path))
+    os.makedirs(strona, exist_ok=True)
     if ao:
-        ground_shadow(objs, os.path.join(here, 'cien.png'))
-    with open(os.path.join(here, 'info.json'), 'w') as f:  # rozmiar dla paska postępu
-        json.dump({'bajty': os.path.getsize(path), 'trojkaty': sum(tri.values())}, f)
-        f.write('\n')
+        ground_shadow(objs, os.path.join(strona, 'cien.png'))
+    dla_strony(path, strona, sum(tri.values()))
     print(f'{path}: {os.path.getsize(path) / 1e6:.2f} MB, {time.time() - t0:.1f} s')
 
 
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    main(args[0] if args else 'app/model/xj.glb', ao='--bez-cieni' not in sys.argv)
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    main(args[0] if args else os.path.join(repo, 'model/xj.glb'), args[1] if len(args) > 1 else os.path.join(repo, 'app/model'),
+         ao='--bez-cieni' not in sys.argv)
