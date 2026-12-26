@@ -1,7 +1,5 @@
 # Plan: platforma 3D do dbania o Jeepa Cherokee Sport 1999 (4.0L)
 
-**Stan:** plan przyjęty 26 grudnia 2026. Etap 0 w toku.
-
 ## Kontekst
 
 **Problem.** Auto ma 27 lat, a wiedza o nim siedzi w angielskiej instrukcji na 1948 stron, która miesza kilka silników i skrzyń oraz wersje z kierownicą po obu stronach. Zła strona daje zły płyn: dla skrzyni 30RH instrukcja odradza Dexron (s. 1410), a dla Twojej AW4 właśnie Dexron jest właściwy (s. 1521). Terminów nikt nie pilnuje, a na nadwoziu zaczyna się rdza.
@@ -17,7 +15,8 @@
 | Temat | Decyzja |
 |---|---|
 | Auto | 4.0L, automat AW4, 4x4 z reduktorem NV231, kierownica po lewej, seryjne, licznik w km |
-| Założenie do sprawdzenia | wersja z czterema drzwiami bocznymi; rozstrzygnie numer VIN (s. 13) |
+| Nadwozie | cztery drzwi boczne, niebieski lakier, czarny grill (Twoja odpowiedź) |
+| Do sprawdzenia przy aucie | odcień: zakładamy Intense Blue, kod VB3 (s. 1697); rozstrzyga tabliczka w komorze silnika (s. 5) |
 | Cel nr 1 | pilnowanie terminów |
 | Pierwszy temat po terminach | rdza |
 | Urządzenia | iPhone i MacBook ze wspólnymi danymi; starszy laptop z Windows najwyżej do etapu 4 |
@@ -60,13 +59,49 @@ Każdy etap kończy się nową wersją strony do obejrzenia i commitem.
 
 ### Etap 0. Próba 3D (decyzja: dalej czy zmiana drogi)
 
-- **Najpierw notatki:** zapis z lektury trafia do `docs/notatki-z-instrukcji.md`.
-- `model/build_xj.py` buduje nadwozie, otwieraną maskę i ok. 12 części komory silnika. Każda część to osobny obiekt o nazwie z `parts.json`.
-- **Źródła kształtu:** całe auto (s. 1811), bok (s. 1777), błotnik (s. 1775), maska (s. 1715), tył (s. 1203), podwozie (s. 26, 1785–1789), rama (s. 1201), otwory i komora silnika z wymiarami (s. 1812–1819 bez wersji 2-drzwiowej ze s. 1813 i 1816), silnik i jego otoczenie (s. 974, 976, 981, 982, 1010, 1012, 1088), osprzęt paska (s. 251). Spoza instrukcji tylko rozstaw osi 2576, długość 4255, szerokość 1763 i wysokość ok. 1620 mm.
-- **Limit:** 3 MB i 150 tys. trójkątów, żeby iPhone działał płynnie.
-- **Próbna prywatna strona** sprawdza cały ciąg: skrypt, plik GLB, publikacja, iPhone.
-- **Gotowe, gdy:** widać bez podpisu, że to XJ; model obraca się płynnie na Twoim iPhonie; każdą z 12 części da się dotknąć.
-- **Jeśli wygląd nie przejdzie:** gotowe nadwozie ze sklepu (ok. 13 USD, po sprawdzeniu licencji), a do niego nasze części. O zakupie decydujesz Ty. Reszta planu się nie zmienia.
+**Stan na 26 grudnia 2026:**
+
+| Co | Stan |
+|---|---|
+| Notatki, plan, model 3D | gotowe, w repozytorium |
+| Model: nadwozie, otwierana maska, podwozie, 19 części do wybrania pod maską | 149 805 trójkątów (limit 150 tys.), 2,76 MB (limit 3 MB) |
+| Szkielet strony, wygląd, czcionka, cień pod autem, rozmiar pliku dla paska postępu | zaczęte, **jeszcze niezapisane w repozytorium** |
+| Opisy części, scena 3D, testy, publikacja | do zrobienia |
+
+**Kolejność prac:**
+
+1. **Zapisać to, co jest** (commit i push), bo kontener może zniknąć.
+2. **`app/data/parts.json`: 25 kart.** Pod maską 19, na zewnątrz 6: koło, reflektory, lampa tylna, wycieraczki, wlew paliwa, podszybie. Karta ma: nazwę po polsku i angielsku, gdzie to jest, po co, jak sprawdzić, na co uważać, stronę instrukcji i ustawienie kamery. Zdania spoza instrukcji mają podpis „nasza rada”. Pozostałe obiekty dostają samą nazwę, żeby każde dotknięcie coś mówiło.
+3. **`app/js/scene.js`: scena.** Światło studyjne przenoszę ze sprawdzonego podglądu modelu.
+   - Widoki: Nadwozie, Silnik (maska otwiera się sama), Prześwietlenie (blacha staje się konturem).
+   - Dotknięcie trafia też obok części, do 30 px, bo uchwyt bagnetu na telefonie ma kilka pikseli.
+   - Wybrana część dostaje żółtą metkę z linią, jak na rysunku w instrukcji. Zasłonięta prześwituje na żółto.
+   - Obraz odświeża się tylko w ruchu, żeby telefon się nie grzał. Gdy brakuje płynności, strona sama obniża rozdzielczość.
+4. **`app/js/ui.js` i `app/js/main.js`:** lista w czterech grupach, od „Sprawdzisz bez narzędzi”, karta części, wybór lakieru i grilla (start: niebieski i czarny), zapamiętanie wyboru. Lista działa także bez 3D.
+5. **`tests/ui.cjs`** i oglądanie zrzutów (niżej, w weryfikacji).
+6. **Publikacja prywatnej strony** przez `publish_files`: pliki z `app/` bez tego przedrostka. Jeśli serwer nie poda pliku `.glb`, zmieniam mu rozszerzenie na `.bin`.
+7. **Commit, push i stop.** Dalej decydujesz Ty.
+8. **Jedna runda poprawek według Twoich zdjęć:** odcień lakieru, felgi, dodatki, osprzęt pod maską. Strona próbna nie czeka na zdjęcia.
+
+**Zdjęcia, które wyślesz jutro.** Najbardziej pomogą te:
+
+| Co | Jak | Po co |
+|---|---|---|
+| Całe auto: skos z przodu, skos z tyłu, bok | z ok. 5 m, z wysokości pasa, w dzień, w cieniu | bryła, felgi, relingi, odcień |
+| Komora silnika | z góry od przodu, potem lewa i prawa strona | czy części leżą tam, gdzie w modelu |
+| Trzy naklejki i tabliczki: przebieg paska, ciśnienie w oponach, tabliczka nadwozia | z bliska, ostro | przebieg paska, ciśnienie, kod lakieru |
+| Każde miejsce z rdzą | jedno z daleka, jedno z bliska z monetą dla skali | punkt startowy mapy rdzy (etap 2) |
+
+Zakryj tablicę rejestracyjną i numer VIN, nie są mi potrzebne. Zdjęcia służą mi tylko do porównania: nie trafią do repozytorium ani na stronę, chyba że o to poprosisz.
+
+**Wygląd strony:** garaż w płaskich polach koloru: biała ściana, zielonkawa lamperia, betonowa posadzka z liniami stanowiska, w ciemnym motywie ten sam garaż nocą. Żółte jest tylko to, czego można dotknąć, tak jak uchwyty bagnetów pod prawdziwą maską.
+
+**Twoja decyzja po obejrzeniu na iPhonie:**
+- Czy od razu widać, że to Cherokee?
+- Czy obraca się płynnie? Strona pokaże zmierzoną liczbę klatek na sekundę. Tryb oszczędzania baterii ogranicza iPhone'a do 30.
+- Czy trafiasz w część, której chcesz dotknąć?
+
+**Jeśli wygląd nie przejdzie:** gotowe nadwozie ze sklepu (ok. 13 USD, po sprawdzeniu licencji), a do niego nasze części. O zakupie decydujesz Ty. Reszta planu się nie zmienia.
 
 ### Etap 1. Terminy i przypomnienia
 
@@ -144,7 +179,7 @@ Każdy etap kończy się nową wersją strony do obejrzenia i commitem.
 
 ## Pliki
 
-Repozytorium jest puste (sam `README.md`), więc nie ma kodu do przerobienia.
+Układ docelowy. W repozytorium są już `docs/`, `model/`, `app/model/xj.glb` i `app/vendor/`; reszta powstaje etapami.
 
 ```
 docs/notatki-z-instrukcji.md   notatki z pełnej lektury, z numerami stron
@@ -155,14 +190,16 @@ app/js/ui.js          lista, karty, formularze
 app/js/schedule.js    liczenie terminów: czyste funkcje, bez dostępu do strony
 app/js/vin.js         odczyt wersji z numeru VIN: czyste funkcje
 app/js/store.js       zapis: baza strony albo wersja lokalna do testów
-app/data/parts.json   ok. 45 części: nazwa PL i EN, gdzie jest, po co, kamera, zadania
+app/data/parts.json   25 części w etapie 0, potem ok. 45: nazwa PL i EN, gdzie jest, po co, kamera, zadania
 app/data/tasks.json   zadania, terminy A i B, zdarzenia, kroki, ryzyko, uwagi przy zakupie
 app/data/specs.json   wartości ze stroną, dosłownym cytatem i drugą wartością, gdy jest
 app/data/rust.json    punkty obchodu (etap 2)
 app/data/help.json    objawy i karty (etap 3)
-app/model/xj.glb      wynik skryptu modelu
+app/model/            xj.glb, cien.png (cień pod autem), info.json (rozmiar do paska postępu)
+app/fonts/            czcionka Barlow (licencja OFL)
 app/vendor/           three.js 0.187.0 z GLTFLoader i OrbitControls
-model/build_xj.py     budowa modelu (bpy 5.3.1, Python 3.13)
+model/build_xj.py     budowa modelu (bpy 5.3.1, Python 3.13) z geo.py, nadwozie.py, komora.py,
+                      podwozie.py, sprawdz.py i zmniejsz.py
 tools/verify_specs.py porównanie wartości z tekstem PDF
 tests/schedule.test.js, tests/vin.test.js, tests/ui.cjs
 README.md, .gitignore (*.pdf)
@@ -186,12 +223,19 @@ README.md, .gitignore (*.pdf)
    - Pary N·m i ft-lb muszą się zgadzać. Na s. 41 jest błąd druku: 75 N·m obok 40 ft-lb.
    - Skrypt odrzuca strony innych wersji (diesel, 2.5L, kierownica po prawej, 30RH, NV242, skrzynie ręczne), przykładowy schemat ze s. 536–537 i amerykańską tabelę żarówek ze s. 442.
    - Wartości odczytane z rysunku mają osobne oznaczenie i sprawdzam je wzrokowo.
-3. **Strona:** `node tests/ui.cjs` (Playwright i Chromium) w rozmiarze telefonu i laptopa, w jasnym i ciemnym motywie. Sprawdza, czy każda część jest klikalna, konsola bez błędów, a lista działa przy wyłączonym 3D. Zrzuty ekranu oglądam przed publikacją.
+3. **Strona:** `node tests/ui.cjs` (Playwright i Chromium) w rozmiarze telefonu (390 × 844) i laptopa (1440 × 900), w jasnym i ciemnym motywie. W etapie 0 sprawdza, że:
+   - każda z 25 kart otwiera się z listy i po dotknięciu części na modelu;
+   - z ustawionej kamery część naprawdę widać (promień z kamery trafia w nią, a nie w coś przed nią);
+   - konsola jest bez błędów, a lista działa przy wyłączonym 3D;
+   - wybór lakieru i grilla zostaje po odświeżeniu, a przy włączonym „ogranicz ruch” nie ma animacji.
+
+   Zrzuty ekranu oglądam przed publikacją.
 4. **Dane:** po publikacji zapis próbny w jednym widoku, odczyt w drugim i przez `db_list`, potem usunięcie próby.
 5. **iPhone:** tutaj mam tylko Chromium, więc Safari sprawdzasz na swoim telefonie po każdym etapie.
 
-**Sprawdzone przy planowaniu:** `bpy` instaluje się i ma eksport GLB, WebGL2 działa w przeglądarce testowej, terminy A i B wyliczone skryptem, strony cytowane w planie porównane z tekstem PDF lub obejrzane.
-**Jeszcze niesprawdzone:** cały ciąg skrypt, GLB, strona; publikacja pliku `.glb`; płynność na iPhonie; wpis do kalendarza ze strony; aplikacja na MacBooku.
+**Sprawdzone:** skrypt buduje plik GLB, a three.js pokazuje go w Chromium; sylwetka z boku pasuje do rysunku ze s. 26; nic nie wystaje przez zamkniętą maskę; terminy A i B wyliczone skryptem; strony cytowane w planie i fakty do kart etapu 0 porównane z tekstem PDF lub obejrzane.
+
+**Jeszcze niesprawdzone:** gotowa strona; publikacja pliku `.glb`; płynność na iPhonie; wpis do kalendarza ze strony; aplikacja na MacBooku.
 
 ## Poza zakresem
 

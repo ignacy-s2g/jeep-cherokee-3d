@@ -65,7 +65,8 @@ def build(nad):
     e = [(nad.GATE(z) + 16, z) for z in (560, 800, 945, 1060, 1200, 1350, 1470, 1545)]
     panel(M, e + [(-y, z) for y, z in e[::-1]], gate, V(1, 0, 0),
           [fillet([(552, 1096), (-552, 1096), (-496, 1470), (496, 1470)], 42, 5)], grid=200, hem=False)
-    parts = [M.build('podwozie', pod)]
+    skin = [M.build('tlo', pod)]                           # w prześwietleniu znika razem z blachą
+    parts = []
 
     bm = bmesh.new()                                       # podłoga, podłużnice, poprzeczki, tył
     bm_box(bm, (1400, 0, 425), (1660, 1500, 14))
@@ -79,7 +80,8 @@ def build(nad):
         bm_box(bm, (640, s * 735, 1010), (150, 150, 110))   # za stykiem błotnika, słupka i drzwi
     bm_box(bm, (1300, 0, 372), (110, 860, 40))
     bm_box(bm, (-600, 0, 600), (10, 1500, 250))            # za przednim zderzakiem
-    parts.append(solid('podloga_spod', bm, pod, 4, 1))
+    skin.append(solid('podloga_spod', bm, pod, 4, 1))
+    OBJ['tlo'] = join('tlo', skin)
 
     bm = bmesh.new()                                       # mosty
     for x, off in ((0, 175), (2576, 0)):                   # przednia gruszka po lewej

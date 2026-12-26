@@ -3,10 +3,13 @@
 Uruchomienie (Python 3.13, pip install bpy==5.3.1 numpy):
     python model/build_xj.py app/model/xj.glb
 """
+import json
 import math
 import os
+import struct
 import sys
 import time
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -111,6 +114,28 @@ def occlusion(objs, bvh, rays=40, dist=0.9, floor=0.18, gamma=1.0):
         me.color_attributes.active_color = ca
 
 
+def ground_shadow(objs, path, w=128, h=216, rays=48):
+    """Cień auta na ziemi jako mała mapa szarości (biel = pełny cień)."""
+    bvh = tree(objs)
+    H = [Vector(r) for r in hemisphere(rays)]
+    a = np.zeros((h, w))
+    for i in range(h):
+        for j in range(w):
+            c = Vector((-1.6 + 3.2 * (j + 0.5) / w, -1.3 + 5.4 * (i + 0.5) / h, 0.004))
+            a[i, j] = sum(1 for r in H if bvh.ray_cast(c, r, 1.7)[0] is not None) / rays
+    for _ in range(2):                                     # wygładzenie szumu próbek
+        p = np.pad(a, 1, mode='edge')
+        a = (p[1:-1, 1:-1] * 4 + p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 8
+    y, x = np.mgrid[0:h, 0:w]                              # łagodne zejście do zera na brzegach
+    edge = np.minimum.reduce([x, w - 1 - x, y, h - 1 - y]) / 14.0
+    img = (np.clip(a, 0, 1) * np.clip(edge, 0, 1) * 255).astype(np.uint8)
+    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    raw = b''.join(b'\0' + row.tobytes() for row in img)
+    with open(path, 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 0, 0, 0, 0))
+                + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+
+
 def main(path, ao=True):
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -144,6 +169,12 @@ def main(path, ao=True):
                               export_active_vertex_color_when_no_material=True, export_extras=False,
                               export_cameras=False, export_lights=False)
     zmniejsz.shrink(path, path)
+    here = os.path.dirname(os.path.abspath(path))
+    if ao:
+        ground_shadow(objs, os.path.join(here, 'cien.png'))
+    with open(os.path.join(here, 'info.json'), 'w') as f:  # rozmiar dla paska postępu
+        json.dump({'bajty': os.path.getsize(path), 'trojkaty': sum(tri.values())}, f)
+        f.write('\n')
     print(f'{path}: {os.path.getsize(path) / 1e6:.2f} MB, {time.time() - t0:.1f} s')
 
 

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Mój Jeep Cherokee</title>
+<meta name="claude:search" content="Interaktywny model 3D Jeepa Cherokee XJ z 1999 roku w garażu. Można go obracać, otworzyć maskę, prześwietlić nadwozie i dotknąć części, żeby przeczytać po polsku, gdzie jest, do czego służy i jak ją sprawdzić. Instrukcja obsługi auta, atlas części, książka serwisowa w 3D.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<main id="app">
+  <section id="scena" aria-label="Model auta">
+    <canvas id="plotno" role="img" aria-label="Jeep Cherokee w garażu, model 3D. Wszystkie części są też na liście obok."></canvas>
+    <svg id="linie" aria-hidden="true"><path id="odnosnik" d=""/></svg>
+    <div id="kropki" aria-hidden="true"></div>
+    <div id="metka" aria-hidden="true" hidden></div>
+
+    <header>
+      <h1>Mój Jeep Cherokee</h1>
+      <button id="lakier" type="button" aria-expanded="false" aria-controls="kolory">
+        <span class="probka"></span><span>Kolor</span>
+      </button>
+    </header>
+
+    <div id="kolory" hidden>
+      <h2 id="kolory-tytul">Lakier z 1999 roku</h2>
+      <div id="probki" role="radiogroup" aria-labelledby="kolory-tytul"></div>
+      <label class="przelacznik" for="grill">
+        <input id="grill" type="checkbox" checked>
+        <span>Grill w kolorze auta</span>
+      </label>
+    </div>
+
+    <p id="podpowiedz" hidden>Obróć palcem. Dotknij części, żeby ją poznać.</p>
+
+    <div id="postep" role="status">
+      <span id="postep-opis">Wczytuję model</span>
+      <i><b id="postep-pasek"></b></i>
+    </div>
+  </section>
+
+  <nav id="widoki" aria-label="Widok auta">
+    <button type="button" data-widok="nadwozie" aria-pressed="true">Nadwozie</button>
+    <button type="button" data-widok="silnik" aria-pressed="false">Silnik</button>
+    <button type="button" data-widok="przeswietlenie" aria-pressed="false">Prześwietlenie</button>
+  </nav>
+
+  <section id="panel" aria-label="Części">
+    <div id="lista"></div>
+    <article id="karta" hidden></article>
+  </section>
+</main>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+/* Garaż: płaskie pola koloru, żółte jest tylko to, czego można dotknąć. */
+
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../fonts/barlow-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../fonts/barlow-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../fonts/barlow-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../fonts/barlow-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../fonts/barlow-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../fonts/barlow-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(../fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(../fonts/barlow-semi-condensed-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB}
+
+:root{
+  color-scheme:light;
+  --sciana:#eef0ec; --lamperia:#86aaa0; --posadzka:#b9b8b1; --linie:#f7f6f1; --brama:#dfe2dc;
+  --panel:#ffffff; --tusz:#15201d; --cichy:#53605c; --kreska:#d9dedb; --pole:#e9efec;
+  --zolty:#ffc414; --na-zoltym:#1b1a12; --uwaga:#9c2f12; --zakladka:#2b4a43; --na-zakladce:#f2f6f4;
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --sciana:#26302d; --lamperia:#35564e; --posadzka:#343633; --linie:#6d6f69; --brama:#2f3a37;
+  --panel:#151c1a; --tusz:#eef3f0; --cichy:#a9b5b0; --kreska:#2c3734; --pole:#202a27;
+  --zolty:#ffc93a; --na-zoltym:#1b1a12; --uwaga:#ff9d7d; --zakladka:#0e1412; --na-zakladce:#cdd8d3;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    color-scheme:dark;
+    --sciana:#26302d; --lamperia:#35564e; --posadzka:#343633; --linie:#6d6f69; --brama:#2f3a37;
+    --panel:#151c1a; --tusz:#eef3f0; --cichy:#a9b5b0; --kreska:#2c3734; --pole:#202a27;
+    --zolty:#ffc93a; --na-zoltym:#1b1a12; --uwaga:#ff9d7d; --zakladka:#0e1412; --na-zakladce:#cdd8d3;
+  }
+}
+
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--panel);color:var(--tusz);font:400 17px/1.5 Barlow,"Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--zolty);outline-offset:2px;box-shadow:0 0 0 2px var(--na-zoltym)}
+h1,h2,h3,#widoki button,#lakier,#metka{font-family:"Barlow Semi Condensed",Barlow,"Arial Narrow",Arial,sans-serif;font-weight:600}
+
+/* Układ: telefon ma auto na górze i listę pod nim, laptop obok siebie. */
+#app{height:100%;display:grid;grid-template-rows:minmax(0,54fr) auto minmax(0,46fr)}
+#scena{position:relative;overflow:hidden;background:linear-gradient(var(--sciana) 0 34%,var(--lamperia) 34% 58%,var(--posadzka) 58%)}
+#plotno{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-4px}
+#plotno.trzyma{cursor:grabbing}
+#plotno.czesc{cursor:pointer}
+#linie{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#odnosnik{fill:none;stroke:var(--zolty);stroke-width:2.5;paint-order:stroke}
+
+#scena header{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 16px;pointer-events:none}
+h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;text-wrap:balance}
+#lakier{pointer-events:auto;flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 9px;border:0;border-radius:22px;background:var(--panel);font-size:17px}
+.probka{width:26px;height:26px;border-radius:50%;background:var(--kolor,#a3161c);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.28),inset 0 6px 8px -4px rgba(255,255,255,.55)}
+
+#kolory{position:absolute;z-index:3;top:64px;right:16px;width:min(320px,calc(100% - 32px));max-height:calc(100% - 76px);overflow:auto;background:var(--panel);border-radius:14px;padding:14px 16px 12px}
+#kolory h2{margin:0 0 10px;font-size:19px;line-height:1.2}
+#probki{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#probki button{height:48px;border:0;border-radius:10px;background:none;display:grid;place-items:center}
+#probki button[aria-checked=true]{background:var(--zolty)}
+#probki .probka{width:34px;height:34px}
+#nazwa-lakieru{margin:8px 0 2px;color:var(--cichy);font-size:15px}
+.przelacznik{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.przelacznik input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;margin:0;border-radius:14px;background:var(--cichy);position:relative;cursor:pointer}
+.przelacznik input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .18s}
+.przelacznik input:checked{background:var(--zakladka)}
+.przelacznik input:checked::after{transform:translateX(18px)}
+:root[data-theme=dark] .przelacznik input:checked{background:var(--lamperia)}
+
+#kropki i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--zolty);box-shadow:0 0 0 2px var(--na-zoltym);pointer-events:none;opacity:0;transition:opacity .2s}
+#kropki i.widac{opacity:1}
+#metka{position:absolute;left:0;top:0;pointer-events:none;background:var(--zolty);color:var(--na-zoltym);padding:5px 11px 6px;border-radius:5px;font-size:18px;line-height:1.2;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
+#metka.sama{background:var(--panel);color:var(--tusz)}
+#podpowiedz{position:absolute;left:16px;right:16px;bottom:12px;margin:0 auto;width:max-content;max-width:calc(100% - 32px);padding:7px 14px;border-radius:8px;background:var(--panel);font-size:16px;line-height:1.35;pointer-events:none;text-align:center}
+
+#postep{position:absolute;left:16px;right:16px;bottom:16px;display:grid;gap:8px;font-weight:500}
+#postep i{display:block;height:8px;border-radius:4px;background:rgba(21,32,29,.22);overflow:hidden}
+#postep b{display:block;height:100%;width:0;background:var(--zolty)}
+#postep.blad{background:var(--panel);border-radius:10px;padding:12px 14px}
+#postep.blad i{display:none}
+
+/* Zakładki: czynna ma kolor panelu, więc wygląda jak jego część. */
+#widoki{display:grid;grid-template-columns:1fr 1fr 1.25fr;background:var(--zakladka)}
+#widoki button{min-height:50px;border:0;background:none;color:var(--na-zakladce);font-size:19px}
+#widoki button[aria-pressed=true]{background:var(--panel);color:var(--tusz);box-shadow:inset 0 4px 0 var(--zolty)}
+#widoki button:focus-visible{outline-offset:-5px;box-shadow:none}
+
+#panel{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));outline:0}
+#lista h2{margin:22px 0 2px;font-size:22px;line-height:1.15}
+#lista h2+p{margin:0 0 6px;color:var(--cichy);font-size:16px;line-height:1.4}
+#lista ul{list-style:none;margin:0;padding:0}
+#lista li+li{border-top:1px solid var(--kreska)}
+#lista li button{width:100%;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border:0;background:none;text-align:left;line-height:1.3}
+#lista li span{font-weight:500}
+#lista li small{flex:0 1 46%;text-align:right;font-size:15px;color:var(--cichy)}
+@media (hover:hover){#lista li button:hover span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--zolty)}}
+
+#karta{padding-top:6px}
+#wroc{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px 0 0;border:0;background:none;color:var(--cichy);font-weight:500}
+#karta h2{margin:2px 0 0;font-size:clamp(27px,7vw,33px);line-height:1.08;outline:0}
+#karta .en{margin:4px 0 14px;color:var(--cichy);font-size:15px}
+#karta h3{margin:18px 0 2px;font-size:19px;line-height:1.25}
+#karta p{margin:0;max-width:62ch}
+#karta ol{margin:4px 0 0;padding:0;list-style:none;counter-reset:k;max-width:62ch}
+#karta li{counter-increment:k;position:relative;padding:5px 0 5px 34px}
+#karta li::before{content:counter(k);position:absolute;left:0;top:6px;width:23px;height:23px;border-radius:50%;background:var(--pole);font:600 15px/23px Barlow,Arial,sans-serif;text-align:center}
+#karta .uwaga{margin-top:18px;padding:12px 14px;background:var(--pole);border-radius:10px;max-width:64ch}
+#karta .uwaga h3{margin:0 0 2px;color:var(--uwaga);display:flex;gap:7px;align-items:center}
+#karta .nasze{color:var(--cichy);font-size:15px}
+#karta .zrodlo{margin-top:18px;color:var(--cichy);font-size:15px}
+
+#proba{margin-top:30px;padding:16px 16px 18px;background:var(--pole);border-radius:12px}
+#lista #proba h2{margin-top:0}
+#proba p{margin:4px 0 0;max-width:62ch;color:var(--tusz)}
+#proba ul{margin:8px 0 10px;padding-left:20px;list-style:disc}
+#proba li{padding:2px 0}
+#proba li+li{border:0}
+#plynnosc{font-weight:500}
+
+@media (min-width:900px){
+  #app{grid-template-columns:minmax(0,1fr) clamp(360px,31vw,440px);grid-template-rows:auto minmax(0,1fr)}
+  #scena{grid-row:1/3}
+  #widoki button{min-height:58px}
+  #panel{padding-inline:26px}
+  #scena header{padding:22px 26px}
+  h1{font-size:40px;padding-top:2px}
+  #kolory{top:78px;right:26px}
+  #podpowiedz{bottom:22px}
+  #metka{font-size:20px}
+}
+@media (max-height:560px) and (max-width:899px){
+  #app{grid-template-rows:minmax(0,58fr) auto minmax(0,42fr)}
+  #widoki button{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
