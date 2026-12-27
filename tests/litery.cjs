@@ -78,6 +78,37 @@ module.exports = ({sprawdz, uklad, obejdz}) => {
     }
   };
 
+  // Podpowiedź i tytuł nad arkuszem nie leżą na aucie. Aplikacja Claude i Safari zostawiają stronie mniej wysokości, niż ma ekran iPhone'a.
+  async function napisy(b, srv) {
+    for (const px of [undefined, 23]) {
+      const {s, k} = await otworz(b, srv.adres, {w: 390, h: 844, litery: px, claude: {baza: przyklad()}});
+      // Ile z powierzchni liter w widocznym napisie trafia w auto, w procentach. null, gdy napisu nie widać.
+      const naAucie = wzor => s.evaluate(w => {
+        const e = document.querySelector(w), p = document.getElementById('plotno').getBoundingClientRect(), g = document.createRange();
+        if (!e.offsetParent || getComputedStyle(e).opacity === '0') return null;
+        g.selectNodeContents(e);
+        let ile = 0, auto = 0;
+        for (const q of g.getClientRects()) for (let x = q.left + 2; x < q.right; x += 6) for (let y = q.top + q.height * .3; y < q.bottom - q.height * .2; y += 5) { ile++; if (window.scenaTest.test.pod(x - p.left, y - p.top).obiekt) auto++; }
+        return Math.round(100 * auto / ile);
+      }, wzor);
+      const rozmiary = [[430, 932], [430, 780], [390, 844], [390, 745], [390, 700], ...px ? [] : [[390, 650], [390, 592], [375, 667], [375, 560], [360, 640], [700, 900]]];
+      const zbierz = async () => {
+        const w = [];
+        for (const [sz, wy] of rozmiary) { await s.setViewportSize({width: sz, height: wy}); await s.waitForTimeout(400); w.push([`${sz}×${wy}`, await naAucie('#podpowiedz'), await naAucie('h1')]); }
+        return w;
+      };
+      const nazwa = `napisy na scenie, litery ${px ?? 17} px`, przed = await zbierz();
+      sprawdz(`${nazwa}: na początku jest sama podpowiedź i nie leży na aucie`, przed.every(([, p, t]) => p !== null && p <= (px ? 8 : 5) && t === null), JSON.stringify(przed));
+      await s.setViewportSize({width: 390, height: 844});
+      await s.waitForTimeout(400);
+      await s.touchscreen.tap(20, 300);
+      await s.waitForTimeout(400);
+      const po = await zbierz();
+      sprawdz(`${nazwa}: po dotknięciu jest tytuł, a w niskim oknie nic`, po.every(([o, p, t]) => p === null && (t === null ? Number(o.split('×')[1]) <= 690 : t <= 5)) && po[2][2] === 0, JSON.stringify(po));
+      await k.close();
+    }
+  }
+
   const SZKLANE = ['#widoki', '#lakier', '#rentgen'], PELNE = ['#arkusz', '#zakladki', '#kolory'];
   const materialy = s => s.evaluate(lista => Object.fromEntries(lista.map(w => {
     const c = getComputedStyle(document.querySelector(w)), [, , , a = 1] = c.backgroundColor.match(/[\d.]+/g).map(Number);
@@ -146,7 +177,7 @@ module.exports = ({sprawdz, uklad, obejdz}) => {
   }
 
   return {
-    litery_scena: scena([360, 640, 'dark', 33], [844, 390, 'light', 33], [390, 844, 'light', 23]), szklo, oszczedzanie,
+    litery_scena: scena([360, 640, 'dark', 33], [844, 390, 'light', 33], [390, 844, 'light', 23]), napisy, szklo, oszczedzanie,
     litery_telefon: ekrany([390, 844, 'light', 23], [390, 844, 'dark', 33]),
     litery_waski: ekrany([360, 640, 'dark', 23], [360, 640, 'light', 33]),
     litery_szeroki: ekrany([844, 390, 'light', 33], [1440, 900, 'dark', 33], [1024, 768, 'light', 23]),

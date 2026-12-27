@@ -400,7 +400,7 @@ try {
   ustawLakier();
   scena.grill(wyglad.grillWKolorze);
   $('postep').hidden = true;
-  if (matchMedia('(hover: hover)').matches) $('podpowiedz').textContent = 'Obróć myszą. Kliknij część, żeby ją poznać.';
+  if (matchMedia('(hover: hover)').matches) $('podpowiedz').textContent = 'Obróć myszą. Kliknij część.';
   $('podpowiedz').hidden = !!wierzch();
   new MutationObserver(() => scena.motyw()).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => scena.motyw());

@@ -8,7 +8,19 @@
 
 **Efekt.** Po otwarciu strony na iPhonie od razu widać, co zrobić teraz, gdzie to jest w aucie i czy zrobić to w domu, czy oddać do warsztatu.
 
-**Po co ta wersja planu.** Próba 3D przeszła Twoją ocenę na iPhonie. Ten plan rozpisuje etap 1, czyli terminy i przypomnienia. Etapy 2–4 zostają takie, jak były zatwierdzone.
+## Stan prac, 27 grudnia 2026
+
+| Etap | Stan |
+|---|---|
+| 0. Próba 3D | zaliczona na iPhonie |
+| 1. Terminy i przypomnienia | na stronie. Doszły komora silnika jak w wersji europejskiej, gęstsza siatka modelu, ruch kart, szkło i litery z ustawień telefonu |
+| 2. Rdza | niezaczęty, dostanie osobny plan po ocenie etapu 1 |
+| 3. „Co się dzieje?” | niezaczęty |
+| 4. Odczyt z auta | niezaczęty, z laptopa po kablu |
+
+**Czego jeszcze nikt nie sprawdził, bo wymaga iPhone'a:** czy obracanie i panel są płynne z gęstszym modelem, czy litery idą za ustawieniem telefonu, czy przebieg wpisany na iPhonie widać na MacBooku i czy próbne przypomnienie odzywa się po 10 minutach.
+
+**Czego nie wiadomo o aucie:** czy ma ABS i tempomat (są w modelu, bo miało je auto ze zdjęcia), kod lakieru z tabliczki i rozmiar opon.
 
 ## Ustalenia
 
@@ -62,7 +74,7 @@ Zakryj tablicę rejestracyjną i numer VIN, nie są mi potrzebne. Zdjęcia słu�
 
 **Karty, ruch i dotyk: 27 grudnia 2026.** Karty i kroki przewodnika wjeżdżają z prawej i tą samą drogą wracają. Cofnięcie w połowie zawraca kartę z miejsca, w którym jest, bez skoku. Zakładki i przejście z części na część się przenikają. Okno „Kolor” wyrasta z przycisku, a powiadomienie wysuwa się zza paska zakładek. Przyciski zmieniają wygląd w chwili dotknięcia, wiersze listy po 60 ms, żeby nie migały przy przewijaniu, a część na aucie po 80 ms dostaje żółty kontur. Odsunięcie palca niczego nie otwiera. Przy włączonym „Ogranicz ruch” nic się nie przesuwa, zostaje samo przenikanie. Pilnuje tego `tests/karty.cjs`.
 
-**Szkło, litery i kontrast: 27 grudnia 2026.** Przez pasek widoków i przyciski na scenie widać rozmyte auto. Gdy obraz zwalnia, strona najpierw zdejmuje rozmycie, a potem zmniejsza ostrość. Co nic nie dało, wraca. Litery idą za wielkością tekstu ustawioną w iPhonie albo w przeglądarce: w panelu najwyżej dwa razy większe niż zwykle, na scenie i w zakładkach najwyżej o ćwierć, żeby nie zasłoniły auta. Gdy panel robi się za wąski na duże litery, pola i tabelki schodzą jedno pod drugie. Przy „Zwiększ kontrast” tła są pełne, drugi plan ma kolor zwykłego tekstu, a pola i przyciski mają obwódkę. Safari nie zna ustawienia [„Zmniejsz przezroczystość”](https://caniuse.com/wf-prefers-reduced-transparency), więc na iPhonie pełne tła daje tylko „Zwiększ kontrast”. Pilnuje tego `tests/litery.cjs`: każdy ekran przy tekście większym o 35% i dwa razy, na telefonie w pionie i w poziomie oraz na laptopie. Kontrast napisów na szkle liczy się dla najgorszego przypadku, czyli czerni i bieli pod spodem.
+**Szkło, litery i kontrast: 27 grudnia 2026.** Przez pasek widoków i przyciski na scenie widać rozmyte auto. Gdy obraz zwalnia, strona najpierw zdejmuje rozmycie, a potem zmniejsza ostrość. Co nic nie dało, wraca. Litery idą za wielkością tekstu ustawioną w iPhonie albo w przeglądarce: w panelu najwyżej dwa razy większe niż zwykle, na scenie i w zakładkach najwyżej o ćwierć, żeby nie zasłoniły auta. Gdy panel robi się za wąski na duże litery, pola i tabelki schodzą jedno pod drugie. Przy „Zwiększ kontrast” tła są pełne, drugi plan ma kolor zwykłego tekstu, a pola i przyciski mają obwódkę. Safari nie zna ustawienia [„Zmniejsz przezroczystość”](https://caniuse.com/wf-prefers-reduced-transparency), więc na iPhonie pełne tła daje tylko „Zwiększ kontrast”. Pilnuje tego `tests/litery.cjs`: każdy ekran przy tekście większym o 35% i dwa razy, na telefonie w pionie i w poziomie oraz na laptopie. Kontrast napisów na szkle liczy się dla najgorszego przypadku, czyli czerni i bieli pod spodem. W rogu sceny na telefonie jest jeden napis naraz, najpierw podpowiedź, a po pierwszym dotknięciu tytuł, bo dwa wchodziły na dach auta, gdy aplikacja Claude zabierała część wysokości ekranu.
 
 ## Etap 1. Terminy i przypomnienia
 

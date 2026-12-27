@@ -68,7 +68,7 @@ small,.cicho,.nasze,.zrodlo,.en,#nazwa-lakieru,#zakladki button{letter-spacing:.
 #cel{fill:var(--zolty);stroke:var(--na-zoltym);stroke-width:2}
 
 #scena header{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 16px;pointer-events:none}
-h1{margin:0;font-size:clamp(calc(var(--l)*25/17),6.6vw,40px);line-height:1.05;padding-top:7px;text-wrap:balance;transition:opacity .25s}
+h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;text-wrap:balance;transition:opacity .25s}
 #scena:not([data-widok=nadwozie]) h1,#scena[data-czesc] h1{opacity:0}
 #przybory{flex:none;display:grid;gap:8px;justify-items:end}
 #przybory button{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 9px;border:0;border-radius:22px;font-size:var(--l)}
@@ -115,7 +115,17 @@ h1{margin:0;font-size:clamp(calc(var(--l)*25/17),6.6vw,40px);line-height:1.05;pa
 #numery b.wcisniety{scale:1.25}
 #metka{position:absolute;left:0;top:0;pointer-events:none;background:var(--zolty);color:var(--na-zoltym);padding:5px 11px 6px;border-radius:5px;font-size:calc(var(--l)*18/17);line-height:1.2;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
 #metka.sama{background:var(--panel);color:var(--tusz)}
-#podpowiedz{margin:5px 0 0;max-width:24ch;font-size:calc(var(--l)*16/17);line-height:1.35}
+#tytul{display:flex;flex-direction:column-reverse}
+#podpowiedz{margin:5px 0 0;font-size:calc(var(--l)*16/17);line-height:1.35}
+/* Nad arkuszem mieści się jeden napis, dwa wchodzą na dach auta. Najpierw jest podpowiedź, a po pierwszym dotknięciu tytuł.
+   W niskim oknie na aucie leży i on, a stoi też w nagłówku Claude, więc zostaje tylko dla czytnika ekranu. */
+@media (max-width:639px),(max-width:899px) and (min-height:561px){
+  #tytul{display:grid}
+  #tytul>*{grid-area:1/1}
+  #podpowiedz{margin-top:7px;max-width:13ch;font-weight:500}
+  #podpowiedz:not([hidden])+h1{opacity:0}
+}
+@media (max-width:639px) and (max-height:690px){h1{opacity:0}}
 
 #postep{position:absolute;left:16px;right:16px;bottom:calc(var(--polowa) + 82px);display:grid;gap:8px;font-weight:500}
 #postep i{display:block;height:8px;border-radius:4px;background:rgba(21,32,29,.22);overflow:hidden}
@@ -335,7 +345,6 @@ label.drugi:has(+:focus-visible){outline:3px solid var(--zolty);outline-offset:2
   #scena header{padding:22px 26px}
   h1{font-size:calc(var(--l)*40/17);padding-top:2px}
   #kolory{top:74px;right:26px}
-  #podpowiedz{max-width:none}
   #metka{font-size:calc(var(--l)*20/17)}
 }
 @media (max-height:560px) and (max-width:899px){
