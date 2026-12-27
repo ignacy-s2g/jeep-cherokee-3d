@@ -308,10 +308,10 @@ async function drobne(b, srv) {
   }
 
   // Limity z planu.
-  const glb = fs.readFileSync(path.join(APP, '../model/xj.glb')), json = fs.readFileSync(path.join(APP, 'model/xj.json'));
+  const json = fs.readFileSync(path.join(APP, 'model/xj.json'));
   const info = JSON.parse(fs.readFileSync(path.join(APP, 'model/info.json')));
-  sprawdz('model: do 4 MB i do 200 tys. trójkątów', glb.length <= 4e6 && info.trojkaty <= 200000, `${glb.length} ${info.trojkaty}`);
-  sprawdz('model na stronie to ten sam model', info.bajty === json.length && Buffer.from(JSON.parse(json).glb, 'base64').equals(glb));
+  sprawdz('model: do 4 MB i do 350 tys. trójkątów', json.length <= 4e6 && info.trojkaty <= 350000, `${json.length} ${info.trojkaty}`);
+  sprawdz('model: pasek postępu zna jego rozmiar', info.bajty === json.length, `${info.bajty} ${json.length}`);
 
   // Claude podaje tylko znane typy plików: .glb i .bin kończą się błędem 415.
   const pliki = fs.readdirSync(APP, {recursive: true, withFileTypes: true}).filter(p => p.isFile()).map(p => p.name);

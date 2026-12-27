@@ -18,6 +18,7 @@ Działa: model 3D z opisanymi częściami, terminy serwisu, kontrola miesięczna
 | `app/js/schedule.js`, `vin.js`, `ics.js` | liczenie terminów, odczyt VIN i plik do Kalendarza, bez dotykania strony |
 | `app/js/store.js` | zapis w bazie strony w Claude, wspólny dla telefonu i komputera |
 | `app/js/scene.js`, `gesty.js`, `ruch.js` | scena 3D, obracanie i przybliżanie palcem, sprężyny i ślizg |
+| `app/js/rozpakuj.js`, `kawalki.js` | rozpakowanie modelu i szybkie szukanie części pod palcem |
 | `app/js/arkusz.js` | panel na telefonie: arkusz, który idzie za palcem i staje na trzech wysokościach |
 | `app/js/tasks.js`, `forms.js`, `history.js`, `photos.js` | ekrany: zadania i przewodnik, formularze, historia i dane auta, zdjęcia |
 | `model/` | skrypty, które budują model 3D, i gotowy `xj.glb` do podglądu |
@@ -27,14 +28,16 @@ Działa: model 3D z opisanymi częściami, terminy serwisu, kontrola miesięczna
 ## Polecenia
 
 ```
-node --test tests/*.test.js       # terminy, VIN, plik do Kalendarza, zapis, dane, sprężyny i położenie części w komorze
+node --test tests/*.test.js       # terminy, VIN, plik do Kalendarza, zapis, dane, sprężyny, model i położenie części w komorze
 node tests/ui.cjs                 # cała strona, kilka minut (Playwright i Chromium)
 node tests/ui.cjs ekrany_a        # jedna część, nazwy są na końcu tests/ui.cjs
 python3 -I tools/verify_specs.py instrukcja.pdf   # czy każda liczba ma cytat na podanej stronie PDF
 python model/build_xj.py          # nowy model (Python 3.13, bpy 5.3.1, numpy)
 ```
 
-Strony w Claude nie podają plików `.glb` ani `.bin`, dlatego skrypt zapisuje model także jako tekst w `app/model/xj.json`.
+Strony w Claude nie podają plików `.glb` ani `.bin`, dlatego skrypt zapisuje model także spakowany i jako tekst w `app/model/xj.json`.
+
+O tym, na ile odcinków dzieli się każda krągłość, decyduje `odcinki` w `model/geo.py`: bok może odejść od łuku najwyżej o 0,3 mm. Skrypt na końcu podaje, na jakiej części długości gładkich krawędzi widać jeszcze kanty. Limity to 350 tys. trójkątów i 4 MB na stronie.
 
 ## Zapis danych
 

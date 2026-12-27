@@ -58,6 +58,8 @@ Zakryj tablicę rejestracyjną i numer VIN, nie są mi potrzebne. Zdjęcia słu�
 
 **Komora silnika: zbudowana od nowa 27 grudnia 2026.** Poprzedni układ pochodził z rysunków w instrukcji, czyli z wersji amerykańskiej, i nie zgadzał się z Twoim autem. Nowy idzie za zdjęciem wersji europejskiej, wskazanym przez Ciebie jako podobne, i za czterema zdjęciami 4.0L z lat 1997–2001. Doszły m.in. rezonator nad silnikiem, blok ABS, siłownik tempomatu, osłony wentylatorów, węże i podpórka maski. Źródła i dokładność są w [notatkach](notatki-z-instrukcji.md#komora-silnika-ze-zdjęć-nie-z-instrukcji).
 
+**Gęstsza siatka: 27 grudnia 2026.** Model ma 331 tys. trójkątów zamiast 167 tys. Gładkie krawędzie, na których z bliska widać kanty (załamanie ponad 18°), to 7,6% długości zamiast 15,7%. Model wczytuje się spakowany: 3,5 MB zamiast 4,5 MB. Szukanie części pod palcem trwa w teście najwyżej 2 ms, wcześniej do 5 ms. Przy okazji zniknęły: blacha przebijająca pas przedni pod reflektorem, szpara nad tylną lampą, kanciaste lusterka i linia na poszerzeniu nadkola.
+
 ## Etap 1. Terminy i przypomnienia
 
 **Start na telefonie (liczby przykładowe):**
@@ -83,7 +85,7 @@ Dotknięcie zadania obraca auto i podświetla część. Dotknięcie części pok
 ### Kolejność prac
 
 1. **Próba na telefonie, bo na niej stoi cała reszta.** Do obecnej strony dochodzą pole przebiegu i próbne przypomnienie, które ma się odezwać po 10 minutach. Sprawdzasz, czy przebieg wpisany na iPhonie widać na MacBooku i czy iPhone przyjmuje plik do kalendarza i pokazuje powiadomienie. Na wynik nie czekam z punktami 2–4, bo od niego nie zależą.
-2. **Model: części pod autem.** Mosty, skrzynia z reduktorem, wały, wydech i zbiornik powstają w `model/podwozie.py` osobno, a potem są sklejane w jeden obiekt, więc dziś nie da się ich wskazać. Rozdzielam je, z silnika wydzielam miskę oleju i dodaję widok „Spód” (`WIDOKI` w `app/js/scene.js`), w którym auto unosi się jak na podnośniku. Limit 150 tys. trójkątów zostaje.
+2. **Model: części pod autem.** Mosty, skrzynia z reduktorem, wały, wydech i zbiornik powstają w `model/podwozie.py` osobno, a potem są sklejane w jeden obiekt, więc dziś nie da się ich wskazać. Rozdzielam je, z silnika wydzielam miskę oleju i dodaję widok „Spód” (`WIDOKI` w `app/js/scene.js`), w którym auto unosi się jak na podnośniku. Limit od 27 grudnia 2026: 350 tys. trójkątów i 4 MB na stronie.
 3. **Liczenie terminów i odczyt VIN:** czyste funkcje w `app/js/schedule.js` i `app/js/vin.js`, z testami, zanim powstaną ekrany.
 4. **Treść zadań:** `app/data/tasks.json` i `app/data/specs.json` razem z `tools/verify_specs.py`, który szuka każdego cytatu na wskazanej stronie PDF.
 5. **Ekrany** w `app/js/tasks.js`: Teraz, Zadania, karta zadania, „Zrobione”, Historia, start z autem i przewodnik 3D. Używam gotowych `el`, `zdanie`, `strony` i `rysujKarte` z `app/js/ui.js` oraz `wybierz` ze sceny. Ramka „Oceń tę próbę” znika.

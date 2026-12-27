@@ -389,7 +389,7 @@
       "strony": [49, 50]
     },
     {
-      "id": "wal_tylny", "obiekty": ["wal_tylny"], "grupa": "pod_autem", "widok": "spod", "kamera": [30, -52, 2.6],
+      "id": "wal_tylny", "obiekty": ["wal_tylny"], "grupa": "pod_autem", "widok": "spod", "kamera": [30, -52, 2.6], "punkt": [-0.008, 0.384, -2.0],
       "nazwa": "Tylny wał napędowy", "en": "Rear propeller shaft", "skrot": "stuka, gdy krzyżak zużyty",
       "gdzie": "Od reduktora do tylnego mostu, środkiem auta.",
       "poco": "Przenosi napęd na tylne koła. Kręci się zawsze, gdy auto jedzie.",

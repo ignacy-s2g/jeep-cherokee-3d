@@ -1,6 +1,8 @@
 // Scena 3D: garaż, auto, kamera i wybór części.
 // Układ: x = strona kierowcy, y = góra, z = przód auta, metry.
 import * as T from '../vendor/three.js';
+import {rozpakuj} from './rozpakuj.js';
+import {podziel} from './kawalki.js';
 import {stworzOs, stworzPetle} from './ruch.js';
 import {stworzOrbite} from './gesty.js';
 
@@ -48,10 +50,10 @@ async function pobierz(adres, razem, postep) {
 }
 
 function zBase64(tekst) {
-  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(tekst).buffer;
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(tekst);
   const znaki = atob(tekst), bajty = new Uint8Array(znaki.length);
   for (let i = 0; i < znaki.length; i++) bajty[i] = znaki.charCodeAt(i);
-  return bajty.buffer;
+  return bajty;
 }
 
 /* ---------- otoczenie ---------- */
@@ -190,7 +192,7 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
   /* --- wczytanie auta --- */
   const razem = fetch('model/info.json').then(r => r.json()).then(i => i.bajty).catch(() => 3.7e6);
   const plik = JSON.parse(new TextDecoder().decode(await pobierz('model/xj.json', razem, naPostep)));
-  const gltf = await new Promise((ok, blad) => new T.GLTFLoader().parse(zBase64(plik.glb), '', ok, blad));
+  const gltf = await new Promise((ok, blad) => new T.GLTFLoader().parse(rozpakuj(zBase64(plik.glb)).buffer, '', ok, blad));
   const auto = gltf.scene;
   scena.add(auto);
   auto.updateMatrixWorld(true);
@@ -213,6 +215,7 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
     o.userData = {obiekt, blacha: !PELNE.test(obiekt) && !(c && c.widok !== 'nadwozie')};
     if (!wzorce.has(o.material.name)) wzorce.set(o.material.name, o.material);
     siatki.push(o);
+    podziel(o);
     if (!wObiekcie.has(obiekt)) wObiekcie.set(obiekt, []);
     wObiekcie.get(obiekt).push(o);
   });

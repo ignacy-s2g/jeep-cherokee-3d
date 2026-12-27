@@ -4,6 +4,7 @@ Uruchomienie (Python 3.13, pip install bpy==5.3.1 numpy):
     python model/build_xj.py
 """
 import base64
+import gzip
 import json
 import math
 import os
@@ -79,39 +80,71 @@ def hemisphere(n):
     return out
 
 
-def occlusion(objs, bvh, rays=40, dist=0.9, floor=0.18, gamma=1.0):
+def rownolegle(f, ile):
+    """Tablica f(0..ile-1) policzona w kilku procesach naraz; f(i) to funkcja numeru wiersza."""
+    k = os.cpu_count() if hasattr(os, 'fork') else 1
+    if k < 2 or ile < 500:
+        return np.array([f(i) for i in range(ile)], np.float32)
+    rury = []
+    for w in range(k):
+        r, z = os.pipe()
+        if os.fork() == 0:
+            with os.fdopen(z, 'wb') as g:
+                g.write(np.array([f(i) for i in range(w, ile, k)], np.float32).tobytes())
+            os._exit(0)
+        os.close(z)
+        rury.append(os.fdopen(r, 'rb'))
+    wyn = np.empty(ile, np.float32)
+    for w, r in enumerate(rury):
+        wyn[w::k] = np.frombuffer(r.read(), np.float32)    # inna długość znaczy, że proces padł: numpy to zgłosi
+        r.close()
+        os.wait()
+    return wyn
+
+
+def occlusion(objs, bvh, rays=40, dist=0.9, floor=0.18):
     """Zapisuje zacienienie zakamarków w kolorach wierzchołków."""
     H = [Vector(h) for h in hemisphere(rays)]
+    siatki, punkty = [], []
     for o in objs:
         me = o.data
-        if 'Color' in me.color_attributes:
+        if 'Color' in me.color_attributes or me in (s[0] for s in siatki):       # cztery koła mają wspólną siatkę
             continue
-        mw, nm = o.matrix_world, o.matrix_world.to_3x3().inverted().transposed()
-        acc = {}
-        val = np.ones(len(me.loops) * 4, dtype=np.float32)
-        cn = me.corner_normals
-        glass = {i for i, m in enumerate(me.materials) if m and m.name in GLASS}
-        for p in me.polygons:
-            for li in p.loop_indices:
-                if p.material_index in glass:
-                    continue
-                vi = me.loops[li].vertex_index
-                n = cn[li].vector
-                key = (vi, round(n.x, 1), round(n.y, 1), round(n.z, 1))
-                a = acc.get(key)
-                if a is None:
-                    w = (nm @ n).normalized()
-                    c = mw @ me.vertices[vi].co + w * 0.004
-                    q = Vector((0, 0, 1)).rotation_difference(w)
-                    s = 0.0
-                    for h in H:
-                        hit = bvh.ray_cast(c, q @ h, dist)
-                        s += 1.0 if hit[0] is None else min(1.0, (hit[3] / dist) ** 0.8)
-                    a = floor + (1 - floor) * (s / rays) ** gamma
-                    acc[key] = a
-                val[li * 4:li * 4 + 3] = a
+        n = len(me.loops)
+        vi, nor, co = np.empty(n, np.int32), np.empty(n * 3, np.float32), np.empty(len(me.vertices) * 3, np.float32)
+        me.loops.foreach_get('vertex_index', vi)
+        me.corner_normals.foreach_get('vector', nor)
+        me.vertices.foreach_get('co', co)
+        nor, co = nor.reshape(-1, 3), co.reshape(-1, 3)
+        mat, ile = np.empty(len(me.polygons), np.int32), np.empty(len(me.polygons), np.int32)
+        me.polygons.foreach_get('material_index', mat)
+        me.polygons.foreach_get('loop_total', ile)
+        szklo = [i for i, m in enumerate(me.materials) if m and m.name in GLASS]
+        zwykle = np.flatnonzero(~np.isin(np.repeat(mat, ile), szklo))
+        _, pierwszy, ktory = np.unique(np.column_stack([vi, np.round(nor * 10)])[zwykle], axis=0, return_index=True, return_inverse=True)
+        p = zwykle[pierwszy]
+        mw = np.array(o.matrix_world)
+        w = nor[p] @ np.linalg.inv(mw[:3, :3])
+        w /= np.linalg.norm(w, axis=1)[:, None]
+        siatki.append((me, n, zwykle, ktory.ravel(), sum(len(q) for q in punkty)))
+        punkty.append(np.hstack([co[vi[p]] @ mw[:3, :3].T + mw[:3, 3] + w * 0.004, w]))
+    punkty = np.vstack(punkty)
+    gora = Vector((0, 0, 1))
+
+    def jasnosc(i):
+        c, q = Vector(punkty[i, :3]), gora.rotation_difference(Vector(punkty[i, 3:]))
+        s = 0.0
+        for h in H:
+            hit = bvh.ray_cast(c, q @ h, dist)
+            s += 1.0 if hit[0] is None else min(1.0, (hit[3] / dist) ** 0.8)
+        return floor + (1 - floor) * s / rays
+
+    a = rownolegle(jasnosc, len(punkty))
+    for me, n, zwykle, ktory, od in siatki:
+        val = np.ones((n, 4), np.float32)
+        val[zwykle, :3] = a[od + ktory][:, None]
         ca = me.color_attributes.new('Color', 'BYTE_COLOR', 'CORNER')
-        ca.data.foreach_set('color', val)
+        ca.data.foreach_set('color', val.ravel())
         me.color_attributes.active_color = ca
 
 
@@ -119,11 +152,12 @@ def ground_shadow(objs, path, w=128, h=216, rays=48):
     """Cień auta na ziemi jako mała mapa szarości (biel = pełny cień)."""
     bvh = tree(objs)
     H = [Vector(r) for r in hemisphere(rays)]
-    a = np.zeros((h, w))
-    for i in range(h):
-        for j in range(w):
-            c = Vector((-1.6 + 3.2 * (j + 0.5) / w, -1.3 + 5.4 * (i + 0.5) / h, 0.004))
-            a[i, j] = sum(1 for r in H if bvh.ray_cast(c, r, 1.7)[0] is not None) / rays
+
+    def cien(k):
+        c = Vector((-1.6 + 3.2 * (k % w + 0.5) / w, -1.3 + 5.4 * (k // w + 0.5) / h, 0.004))
+        return sum(1 for r in H if bvh.ray_cast(c, r, 1.7)[0] is not None) / rays
+
+    a = rownolegle(cien, w * h).reshape(h, w).astype(float)
     for _ in range(2):                                     # wygładzenie szumu próbek
         p = np.pad(a, 1, mode='edge')
         a = (p[1:-1, 1:-1] * 4 + p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 8
@@ -138,10 +172,13 @@ def ground_shadow(objs, path, w=128, h=216, rays=48):
 
 
 def dla_strony(glb, katalog, trojkaty):
-    """Strona w Claude nie podaje plików .glb ani .bin (błąd 415), więc dostaje ten sam model jako base64 w JSON."""
+    """Strona w Claude nie podaje plików .glb ani .bin (błąd 415), więc dostaje ten sam model spakowany i jako tekst.
+
+    Rozpakowuje go app/js/rozpakuj.js, który liczy na nagłówek gzip bez dodatkowych pól.
+    """
     cel = os.path.join(katalog, 'xj.json')
     with open(glb, 'rb') as f, open(cel, 'w') as g:
-        json.dump({'format': 'glb, base64', 'glb': base64.b64encode(f.read()).decode()}, g)
+        json.dump({'format': 'glb, gzip, base64', 'glb': base64.b64encode(gzip.compress(f.read(), 9, mtime=0)).decode()}, g)
         g.write('\n')
     with open(os.path.join(katalog, 'info.json'), 'w') as f:  # rozmiar dla paska postępu
         json.dump({'bajty': os.path.getsize(cel), 'trojkaty': trojkaty}, f)
@@ -190,7 +227,8 @@ def main(path, strona, ao=True):
     if ao:
         ground_shadow(objs, os.path.join(strona, 'cien.png'))
     dla_strony(path, strona, sum(tri.values()))
-    print(f'{path}: {os.path.getsize(path) / 1e6:.2f} MB, {time.time() - t0:.1f} s')
+    print(f'załamane o ponad 18°: {sprawdz.kanty(path):.1f}% długości gładkich krawędzi (cel: do 8%)')
+    print(f'{path}: {os.path.getsize(path) / 1e6:.2f} MB, na stronie {os.path.getsize(os.path.join(strona, "xj.json")) / 1e6:.2f} MB, {time.time() - t0:.1f} s')
 
 
 if __name__ == '__main__':

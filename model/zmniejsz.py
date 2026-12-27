@@ -25,16 +25,19 @@ def quat(q, v):
     return v + 2 * np.cross(u, np.cross(u, v) + w * v)
 
 
+def elementy(j, blob, i):
+    """Tablica z akcesora i: wiersz na każdy element."""
+    a = j['accessors'][i]
+    bv = j['bufferViews'][a['bufferView']]
+    t, w = np.dtype(TYPES[a['componentType']]), WIDTH[a['type']]
+    krok = bv.get('byteStride', t.itemsize * w) // t.itemsize
+    at = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+    return np.frombuffer(blob, t, a['count'] * krok, at).reshape(-1, krok)[:, :w]
+
+
 def shrink(src, dst):
     j, blob = read(src)
-
-    def get(i):
-        a = j['accessors'][i]
-        bv = j['bufferViews'][a['bufferView']]
-        t, w = TYPES[a['componentType']], WIDTH[a['type']]
-        at = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
-        return np.frombuffer(blob, t, a['count'] * w, at).reshape(-1, w)
-
+    get = lambda i: elementy(j, blob, i)
     out, views, accs = bytearray(), [], []
 
     def put(arr, target, ctype, kind, norm=False, bounds=None):

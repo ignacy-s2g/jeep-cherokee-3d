@@ -12,6 +12,18 @@ from mathutils import Matrix, Vector
 from mathutils.geometry import delaunay_2d_cdt
 
 MM = 0.001
+GLADKO = 0.3         # o tyle milimetrów bok wielokąta może odejść od łuku, który zastępuje
+
+
+def odcinki(r, kat=90.0, maks=30.0):
+    """Na ile odcinków podzielić łuk o promieniu r (mm), żeby z bliska nie było widać kantów."""
+    d = 2 * math.degrees(math.acos(1 - min(0.3, GLADKO / max(r, 0.01))))
+    return max(1, math.ceil(kat / min(d, 17.5 if r > 10 else maks) - 1e-6))
+
+
+def boki(r):
+    """Z ilu boków zrobić okrąg o promieniu r (mm)."""
+    return odcinki(r, 360, 17.5 if r > 4 else 30)
 
 
 def P(p):
@@ -103,8 +115,8 @@ def rowno(points, krok, n=12):
     return [V(*(np.interp(t, s, q[:, i]) for i in range(3))) for t in np.linspace(0, s[-1], max(2, round(s[-1] / krok)) + 1)]
 
 
-def fillet(poly, r, n=4):
-    """Zaokrągla narożniki wielokąta. r: liczba albo lista promieni."""
+def fillet(poly, r, n=None):
+    """Zaokrągla narożniki wielokąta. r: liczba albo lista promieni; n: na ile odcinków, zwykle z promienia."""
     out = []
     m = len(poly)
     for i in range(m):
@@ -122,8 +134,9 @@ def fillet(poly, r, n=4):
             continue
         t = min(ri / math.tan(ang / 2), lu * 0.48, lv * 0.48)
         p, q = b + u * t, b + v * t
-        for k in range(n + 1):
-            s = k / n
+        m_ = n or odcinki(ri, 180 - math.degrees(ang))
+        for k in range(m_ + 1):
+            s = k / m_
             out.append(tuple((1 - s) ** 2 * p + 2 * s * (1 - s) * b + s**2 * q))
     return out
 
@@ -268,11 +281,43 @@ def surf_normal(f, u, v, out, e=1.5):
     return n if float(n @ np.array(ref, float)) >= 0 else -n
 
 
+def dogesc(loop, f, ile=3):
+    """Dodaje punkty obrysu tam, gdzie prosta między sąsiednimi odchodzi od powierzchni f(u, v)."""
+    def miedzy(a, b, k):
+        c = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        if k == 0 or math.dist(a, b) < 4 or np.linalg.norm(f(*c) - (f(*a) + f(*b)) / 2) < GLADKO:
+            return []
+        return miedzy(a, c, k - 1) + [c] + miedzy(c, b, k - 1)
+
+    return [p for a, b in zip(loop, loop[1:] + loop[:1]) for p in [a, *miedzy(a, b, ile)]]
+
+
+def zagiecia(us, vs, normalna, kat=8.0, ile=2):
+    """Punkty dzielące oczka siatki us x vs, w których powierzchnia skręca o więcej niż `kat` stopni."""
+    n, prog = {}, math.cos(math.radians(kat))
+
+    def nor(p):
+        if p not in n:
+            n[p] = normalna(*p)
+        return n[p]
+
+    def oczko(a, b, c, d, k):
+        s = ((a + c) / 2, (b + d) / 2)
+        rogi = ((a, b), (c, b), (c, d), (a, d))
+        if min(float(nor(s) @ nor(p)) for p in rogi) > prog:
+            return []
+        nowe = [s, (s[0], b), (s[0], d), (a, s[1]), (c, s[1])]
+        return nowe if k == 1 else nowe + [q for p in rogi for q in oczko(
+            min(p[0], s[0]), min(p[1], s[1]), max(p[0], s[0]), max(p[1], s[1]), k - 1)]
+
+    return sorted({p for a, c in zip(us, us[1:]) for b, d in zip(vs, vs[1:]) for p in oczko(a, b, c, d, ile)})
+
+
 def panel(M, outline, f, out, holes=(), grid=80, r=4, depth=16, off=0.0, mat=0, hem=True,
           edge=None, flip=False, extra=()):
     """Blacha o obrysie `outline` (u, v) na powierzchni f(u, v) z zaokrągloną krawędzią.
 
-    `extra`: dodatkowe punkty siatki tam, gdzie powierzchnia mocno się zawija.
+    Siatka gęstnieje sama tam, gdzie blacha się zawija. `extra`: punkty dodane ręcznie.
     """
     edge = edge or grid * 0.6
     loops = []
@@ -280,7 +325,7 @@ def panel(M, outline, f, out, holes=(), grid=80, r=4, depth=16, off=0.0, mat=0, 
         L = [tuple(map(float, q[:2])) for q in L]
         if (area(L) < 0) != (k > 0):
             L = L[::-1]
-        loops.append(densify(L, edge))
+        loops.append(dogesc(densify(L, edge), f))
     ins = [offset(L, r) if hem else L for L in loops]
     pts, edges = [], []
     for L in ins:
@@ -293,6 +338,10 @@ def panel(M, outline, f, out, holes=(), grid=80, r=4, depth=16, off=0.0, mat=0, 
     u0, u1, v0, v1 = min(us), max(us), min(vs), max(vs)
     nu, nv = max(1, round((u1 - u0) / grid)), max(1, round((v1 - v0) / grid))
     free = lambda p: inside(p, ins[0]) and not any(inside(p, h) for h in ins[1:])
+    siatka = lambda a, b, n: [lerp(a, b, i / n) for i in range(n + 1)]
+    zag = zagiecia(siatka(u0, u1, nu), siatka(v0, v1, nv), lambda u, v: surf_normal(f, u, v, out))
+    extra = list(extra)                                    # dwa układy punktów w jednym miejscu strzępią odbicia
+    extra += [p for p in zag if not extra or min(math.dist(p, q) for q in extra) > grid * 0.5]
     extra = [p for p in extra if free(p) and min(dist_poly(p, L) for L in ins) > 5]
     pts += extra
     for i in range(1, nu):
@@ -330,12 +379,26 @@ def panel(M, outline, f, out, holes=(), grid=80, r=4, depth=16, off=0.0, mat=0, 
             e = q - p
             e = unit(e - n * float(e @ n))
             row = []
-            for a in (0, 45, 90):
-                s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
+            for a in np.linspace(0, math.pi / 2, odcinki(r) + 1):
+                s, c = math.sin(a), math.cos(a)
                 row.append(M.add(p + e * r * s - n * r * (1 - c), n * c + e * s))
             row.append(M.add(p + e * r - n * (r + depth), e))
             rows.append(row)
         M.grid(rows, mat, close_u=True)
+
+
+def gesciej(us, vs, f, ile=4):
+    """Podziały us, vs regularnej siatki dogęszczone tam, gdzie powierzchnia odchodzi od płaskich oczek."""
+    def os_(a, b, g):
+        nowe = [a[0]]
+        for p, q in zip(a, a[1:]):
+            d = max(float(np.linalg.norm(g((p + q) / 2, t) - (g(p, t) + g(q, t)) / 2)) for t in b)
+            k = min(ile, max(1, math.ceil(math.sqrt(d / GLADKO))))
+            nowe += [lerp(p, q, i / k) for i in range(1, k + 1)]
+        return nowe
+
+    us, vs = list(us), list(vs)
+    return os_(us, vs, f), os_(vs, us, lambda v, u: f(u, v))
 
 
 def sheet(M, us, vs, f, out, mat=0, flip=False, off=0.0, e=1.5):
@@ -367,8 +430,8 @@ def rim(M, us, vs, f, out, r=4, depth=16, mat=0):
         if float(e @ (pts[i] - c)) < 0:
             e = -e
         row = []
-        for a in (0, 45, 90):
-            s, k = math.sin(math.radians(a)), math.cos(math.radians(a))
+        for a in np.linspace(0, math.pi / 2, odcinki(r) + 1):
+            s, k = math.sin(a), math.cos(a)
             row.append(M.add(pts[i] + e * r * s - n * r * (1 - k), n * k + e * s))
         row.append(M.add(pts[i] + e * r - n * (r + depth), e))
         rows.append(row)
@@ -377,7 +440,7 @@ def rim(M, us, vs, f, out, r=4, depth=16, mat=0):
 
 # --- bryły pomocnicze (bmesh, fazowanie, normalne ważone) ---------------------
 
-def solid(name, bm, mat, bevel=2.0, seg=2, parent=None, angle=46, smooth=38):
+def solid(name, bm, mat, bevel=2.0, parent=None, angle=46, smooth=38):
     """Zamienia bmesh (metry, układ Blendera) w obiekt z fazowanymi krawędziami."""
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -391,7 +454,7 @@ def solid(name, bm, mat, bevel=2.0, seg=2, parent=None, angle=46, smooth=38):
     bpy.context.scene.collection.objects.link(o)
     if bevel > 0:
         b = o.modifiers.new('faza', 'BEVEL')
-        b.width, b.segments = bevel * MM, 1 if bevel <= 3 else seg     # małe fazy: jeden segment
+        b.width, b.segments = bevel * MM, 1 if bevel <= 3 else odcinki(bevel)     # małe fazy: jeden segment
         b.limit_method, b.angle_limit = 'ANGLE', math.radians(angle)
         b.harden_normals = False
     me.set_sharp_from_angle(angle=math.radians(smooth))
@@ -443,11 +506,12 @@ def bm_loft(bm, rings, mat=0, caps=(True, True)):
             bm.faces.new(ring).material_index = mat
 
 
-def bm_puszka(bm, dol, gora, z0, z1, r=12.0, R=8.0, n=3, k=3, T=None, mat=0, caps=(True, True)):
+def bm_puszka(bm, dol, gora, z0, z1, r=12.0, R=8.0, T=None, mat=0, caps=(True, True)):
     """Skrzynka o zaokrąglonych narożach i górnej krawędzi.
 
     dol, gora: obrysy (x, y) z tą samą liczbą punktów; T przenosi (x, y, z) na punkt auta.
     """
+    n, k = odcinki(max(r) if isinstance(r, (list, tuple)) else r), odcinki(R)
     a, b = fillet(dol, r, n), fillet(gora, r, n)
     if area([tuple(q) for q in b]) < 0:
         a, b = a[::-1], b[::-1]
@@ -470,11 +534,10 @@ def basis(d):
     return a, np.cross(d, a)
 
 
-def bm_lathe(bm, c, d, prof, n=24, mat=0, caps=True, a0=0.0):
-    """Bryła obrotowa: prof = [(wzdłuż osi, promień)], c punkt początkowy, d kierunek osi."""
+def bm_lathe(bm, c, d, prof, n=0, mat=0, caps=True):
+    """Bryła obrotowa: prof = [(wzdłuż osi, promień)], c punkt początkowy, d kierunek osi; n=6 daje sześciokąt."""
     d = unit(np.array(d, float))
-    if n > 8:                                              # bok wielokąta nie krótszy niż 12 mm
-        n = min(n, max(8, round(2 * math.pi * max(r for _, r in prof) / 12)))
+    n = n or boki(max(r for _, r in prof))
     a, b = basis(d)
     c = np.array(c, float)
     rings = []
@@ -483,7 +546,7 @@ def bm_lathe(bm, c, d, prof, n=24, mat=0, caps=True, a0=0.0):
             rings.append([bm.verts.new(P(c + d * h))])
             continue
         rings.append([bm.verts.new(P(c + d * h + (a * math.cos(t) + b * math.sin(t)) * r))
-                      for t in (a0 + 2 * math.pi * k / n for k in range(n))])
+                      for t in (2 * math.pi * k / n for k in range(n))])
     for A, B in zip(rings, rings[1:]):
         for k in range(n):
             q = [A[k % len(A)], A[(k + 1) % len(A)], B[(k + 1) % len(B)], B[k % len(B)]]
@@ -499,7 +562,7 @@ def bm_lathe(bm, c, d, prof, n=24, mat=0, caps=True, a0=0.0):
                 bm.faces.new(R).material_index = mat
 
 
-def bm_cyl(bm, a, b, r, n=20, mat=0, r2=None):
+def bm_cyl(bm, a, b, r, n=0, mat=0, r2=None):
     a, b = np.array(a, float), np.array(b, float)
     bm_lathe(bm, a, b - a, [(0, r), (float(np.linalg.norm(b - a)), r2 or r)], n, mat)
 
@@ -515,10 +578,32 @@ def frames(path):
     return res
 
 
-def bm_tube(bm, pts, r, n=10, smooth=6, mat=0, rib=0.0, caps=True):
-    """Przewód wzdłuż punktów; rib > 0 daje karbowanie."""
-    path = [np.array(p, float) for p in (spline(pts, smooth) if smooth > 1 else pts)]
-    n = min(n, max(6, round(2 * math.pi * r / 11)))
+def przerzedz(path, r, krok=90.0):
+    """Zostawia z gęstej krzywej tylko punkty potrzebne przewodowi o promieniu r, ale nie rzadziej niż co `krok` mm."""
+    out, i = [path[0]], 0
+    while i < len(path) - 1:
+        j = i + 1
+        while j + 1 < len(path):
+            a, b = path[i], path[j + 1]
+            d = unit(b - a)
+            w = [p - a for p in path[i + 1:j + 1]]
+            odch = max(float(np.linalg.norm(q - d * float(q @ d))) for q in w)
+            skret = float(unit(path[i + 1] - a) @ unit(b - path[j]))
+            L = float(np.linalg.norm(b - a))
+            if odch * (1 + 8 * odch * r / (L * L)) > GLADKO or skret < 0.95 or L > krok:      # 0,95: 18 stopni
+                break
+            j += 1
+        out.append(path[j])
+        i = j
+    return out
+
+
+def bm_tube(bm, pts, r, n=0, mat=0, rib=0.0, caps=True, gladko=True):
+    """Przewód wzdłuż punktów. gladko=False zostawia punkty bez zmian, rib > 0 daje karbowanie, n=4 płaskownik."""
+    path = [np.array(p, float) for p in pts]
+    if gladko:
+        path = przerzedz(spline(path, 12), r)
+    n = n or boki(r)
     fr = frames(path)
     rings = []
     for i, (p, (d, a, b)) in enumerate(zip(path, fr)):

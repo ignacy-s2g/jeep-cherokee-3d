@@ -14,8 +14,8 @@ import bmesh
 import numpy as np
 
 import podwozie
-from geo import (Mesh, V, area, bm_box, bm_cyl, bm_lathe, bm_prism, bm_tube, curve, densify,
-                 empty, fillet, join, lerp, material, mirror_y, offset, panel, rect, rim, rotm,
+from geo import (Mesh, V, area, bm_box, bm_cyl, bm_lathe, bm_prism, bm_puszka, bm_tube, curve, densify,
+                 empty, fillet, gesciej, join, lerp, material, mirror_y, offset, panel, rect, rim, rotm,
                  sheet, soft, solid, spline, step, surf_normal, sweep, unit)
 
 LEFT = V(0, 1, 0)
@@ -243,9 +243,9 @@ RD_R = spline([(2068, 443), (2120, 535), (2186, 657), (2242, 757), (2300, 808), 
                (2405, 836), (2432, 866), (2434, 920), (2418, 1010), (2390, 1166), (2372, 1330),
                (2353, 1522)], 5)
 ARCH_F = fillet([(-462, 366), (-308, 700), (-246, 787), (225, 787), (298, 718), (512, 388)],
-                [0, 130, 110, 110, 130, 0], 5)
+                [0, 130, 110, 110, 130, 0])
 ARCH_R = fillet([(2136, 396), (2262, 652), (2356, 766), (2800, 766), (2872, 690), (2987, 442)],
-                [0, 130, 110, 110, 130, 0], 5)
+                [0, 130, 110, 110, 130, 0])
 WIN_F = [(782, 1057), (1556, 1066), (1608, 1477), (1136, 1460)]
 WIN_R = [(1711, 1066), (2333, 1079), (2297, 1496), (1711, 1486)]
 WIN_Q = [(2492, 1080), (3186, 1098), (3072, 1512), (2410, 1499)]
@@ -269,7 +269,7 @@ def one(name, M, mats):
 
 def window(M, hole, f, r, mg, mr, frame_out=LEFT):
     """Szyba z gumową ramką w otworze blachy."""
-    h = fillet(hole, r, 5)
+    h = fillet(hole, r)
     if area(h) < 0:
         h = h[::-1]
     panel(M, offset(h, -14), f, frame_out, grid=170, hem=False, off=-11, mat=mg)
@@ -363,7 +363,7 @@ def build():
     M = Mesh()
     for s in (-1, 1):
         q = lambda a, b, c, d: rect(min(s * a, s * c), HV(b), max(s * a, s * c), HV(d))
-        panel(M, q(452, 695, 710, 928), header, FRONT,
+        panel(M, q(452, 686, 710, 928), header, FRONT,
               [fillet(q(475, 775, 675, 917), 16), fillet(q(468, 698, 700, 746), 12)],
               grid=80, r=4, depth=30, off=-9, mat=0)
         panel(M, q(468, 768, 682, 924), header, FRONT, grid=70, hem=False, off=-46, mat=1)
@@ -380,14 +380,13 @@ def build():
     ye = lambda v: YE * side_y(-500, min(v, 950)) / W(-500) + 2 * G
     top = [(x, fender_top(x)[1] + fender_top(x)[3]) for x in np.linspace(-430, 640, 14)]
     vt = ZS0 + LS0
-    front = [(fender_u(v, ye(v)), v) for v in (704, 760, 820, 870, ZS0, ZS0 + .25 * LS0, ZS0 + .5 * LS0,
-                                               ZS0 + .72 * LS0, ZS0 + .9 * LS0)]
+    lv = [704 + (ZS0 - 704) * k / 8 for k in range(8)] + [ZS0 + LS0 * k / 10 for k in range(10)]
+    front = [(fender_u(v, ye(v)), v) for v in lv]
     rear = [p for p in shift(FD_F, -2 * G) if p[1] < 1062]
     out = (front + [(corner(vt)[0] + 6, vt)] + top + [(682, fender_top(660)[1] + 45)] + rear[::-1]
            + [(441, 443)] + ARCH_F[::-1] + [(-475, 392), (-545, 560)])
     fo = V(-0.7, 1, 0.5)
-    lv = [704 + 25 * k for k in range(9)] + [ZS0 + LS0 * k / 6 for k in range(1, 6)]
-    ex = [(corner(v)[0] + corner(v)[1] * (1 - a), v) for v in lv for a in np.linspace(0, math.pi / 2, 6)]
+    ex = [(corner(v)[0] + corner(v)[1] * (1 - a), v) for v in lv for a in np.linspace(0, math.pi / 2, 13)]
     panel(M, out, fender, fo, grid=78, extra=ex)
     b = [(sum(corner(z)) + d, z) for d, z in ((-20, 692), (26, 692), (26, 880), (-20, 880))]
     panel(M, fillet(b, 7), fender, fo, grid=20, r=4, depth=6, off=5, mat=1)
@@ -404,7 +403,7 @@ def build():
                                                 (2352, ZD(2352) - 9)] + RD_R[::-1][1:],
              WIN_R, [24, 24, 26, 24], (1640, 2118, 2147))):
         M = Mesh()
-        hole = fillet(win, r, 5)
+        hole = fillet(win, r)
         panel(M, o_, side, LEFT, [hole], grid=78, mat=0)
         panel(M, offset(o_[::1] if area(o_) > 0 else o_[::-1], 12), side, LEFT, [hole], grid=200,
               hem=False, off=-52, mat=1, flip=True)
@@ -427,11 +426,11 @@ def build():
         bm = bmesh.new()
         c, r = V(848, s * 896, 1152), rotm('z', -25 * s) @ rotm('y', 4)      # zewnętrzny koniec dalej z tyłu
         ob = fillet([(91, -40), (91, 38), (45, 71), (-35, 71), (-92, 22), (-92, -80), (-20, -77), (66, -64)],
-                    [18, 36, 34, 40, 18, 4, 0, 26], 4)              # zarys od przodu: (na zewnątrz, w górę)
+                    [40, 52, 78, 90, 70, 24, 0, 50])             # zarys od przodu: (na zewnątrz, w górę)
         at = lambda x, k: (lambda a, b: c + r @ V(x, s * a * k * 1.08, b * k * 0.9))
-        bm_prism(bm, ob, at(42, 1), at(-48, 0.8))
+        bm_puszka(bm, ob, [(a * 0.8, b * 0.8) for a, b in ob], -42, 48, 0, 18, lambda a, b, x: at(-x, 1)(a, b))
         bm_box(bm, V(812, s * 800, 1092), (64, 110, 44), None)
-        o = solid(f'lusterko_{"L" if s > 0 else "P"}', bm, cz, 20, 3, angle=50, smooth=60)
+        o = solid(f'lusterko_{"L" if s > 0 else "P"}', bm, cz, 0)
         bm = bmesh.new()
         bm_prism(bm, ob, at(43.5, 0.86), at(40, 0.86))
         g = solid('lustro', bm, m['chrom'], 0)
@@ -442,18 +441,18 @@ def build():
     zt = lambda x: ZD(x) - 3
     fr = shift(RD_R, 2 * G)
     lamp_z = (654, 948)
-    rearline = [(seam(z, -G), z) for z in (1541, 1480, 1400, 1300, 1200, 1100, 1010)]
+    rearline = [(seam(z, -G), z) for z in (1541, 1480, 1400, 1300, 1200, 1100, 1010, 953)]
     lampx = 3322
     out = ([(2360, zt(2360)), (2700, zt(2700)), (3040, zt(3040)), (3100, zt(3100))] + rearline
            + [(lampx, 951), (lampx, 651)]
            + [(quarter_u(651, GATE(651) + 2 * G), 651), (quarter_u(640, 600), 560), (3300, 470),
               (2996, 442)] + ARCH_R[::-1] + [(2130, 443)] + fr)
     panel(M, out, quarter, lambda u, z: LEFT if u < XR(z) - RC * 0.7 else REAR,
-          [fillet(WIN_Q, [26, 26, 30, 26], 5)], grid=74,
+          [fillet(WIN_Q, [26, 26, 30, 26])], grid=74,
           extra=corner_grid(lambda z: XR(z) - 6 - RC, RC, range(960, 1540, 48)))
     window(M, WIN_Q, side, [26, 26, 30, 26], 1, 2)
     panel(M, offset([(2370, 1500), (2450, 1090), (2450, 840), (2900, 800), (3300, 640), (3300, 1100),
-                     (3110, 1516)][::1], 4), side, LEFT, [fillet(WIN_Q, 26, 5)], grid=220, hem=False,
+                     (3110, 1516)][::1], 4), side, LEFT, [fillet(WIN_Q, 26)], grid=220, hem=False,
           off=-52, mat=3, flip=True)
     both('blotnik_tyl', M, [pt, sz, gu, wn])
     M = Mesh()                                             # klapka wlewu paliwa, tylko z lewej
@@ -472,18 +471,18 @@ def build():
     # --- klapa ---
     M = Mesh()
     rx = lambda z: XR(z) - 6 - RC + RC * math.pi / 2 + side_y(XR(z) - 6 - RC, z) - RC   # y + u na klapie
-    e = [(GATE(z) - 1, z) for z in (652, 800, 949)]
-    e += [(rx(z) - seam(z, G), z) for z in (957, 1010, 1100, 1200, 1300, 1400, 1480, 1530)]
+    e = [(GATE(z) - 1, z) for z in (652, 800, 944)]
+    e += [(rx(z) - seam(z, G), z) for z in (951, 1010, 1100, 1200, 1300, 1400, 1480, 1530)]
     out = e + [(-y, z) for y, z in e[::-1]]
     hole = [(677, 1056), (-677, 1056), (-588, 1502), (588, 1502)]
-    glass = fillet([(602, 1099), (-602, 1099), (-551, 1484), (551, 1484)], 50, 5)
+    glass = fillet([(602, 1099), (-602, 1099), (-551, 1484), (551, 1484)], 50)
     plate = fillet(rect(-345, 764, 345, 903), 16)
     bend = [(s * (side_y(XR(z) - 6 - RC, z) - RC + RC * a), z) for s in (1, -1) for z in range(985, 1530, 60)
             for a in np.linspace(0, math.pi / 2, 5)]
     panel(M, out, gate, lambda y, z: REAR + V(0, math.copysign(0.8, y) if abs(y) > 560 else 0, 0),
-          [fillet(hole, 30, 6), plate], grid=80, extra=bend)
+          [fillet(hole, 30), plate], grid=80, extra=bend)
     window(M, hole, gate, 30, 1, 2, REAR)
-    panel(M, fillet(hole, 30, 6), gate, REAR, [glass], grid=220, hem=False, off=-8, mat=4)
+    panel(M, fillet(hole, 30), gate, REAR, [glass], grid=220, hem=False, off=-8, mat=4)
     panel(M, offset(plate, -6), gate, REAR, grid=150, hem=False, off=-14, mat=0)
     panel(M, fillet(rect(-262, 787, 262, 897), 8), gate, REAR, grid=150, r=2, depth=4, off=-9, mat=3)
     panel(M, fillet(rect(-360, 909, 360, 955), 12), gate, REAR, grid=110, r=8, depth=16, off=20, mat=0)
@@ -496,11 +495,11 @@ def build():
     one('klapa', M, [pt, sz, gu, m['tablica'], cz, m['czerwony'], wn])
     bm = bmesh.new()                                       # tylna wycieraczka
     a = gate(0, 1022) + V(16, 0, 0)
-    bm_cyl(bm, a - V(12, 0, 0), a + V(16, 0, 0), 17, 16)
+    bm_cyl(bm, a - V(12, 0, 0), a + V(16, 0, 0), 17)
     b_ = gate(-240, 1088) + V(20, 0, 0)
-    bm_tube(bm, [a + V(12, 0, 0), (a + b_) / 2 + V(16, 0, 0), b_ + V(8, 0, 0)], 6, 6, 4)
+    bm_tube(bm, [a + V(12, 0, 0), (a + b_) / 2 + V(16, 0, 0), b_ + V(8, 0, 0)], 6)
     bm_tube(bm, [gate(-95, 1098) + V(10, 0, 0), gate(-240, 1088) + V(12, 0, 0),
-                 gate(-465, 1068) + V(10, 0, 0)], 6, 6, 4)
+                 gate(-465, 1068) + V(10, 0, 0)], 6)
     OBJ['wycieraczka_tyl'] = solid('wycieraczka_tyl', bm, cz, 0)
 
     # --- dach, rynienki, słupki ---
@@ -509,8 +508,9 @@ def build():
                   (0, 4, 6.5, 8, 9.2, 10.5, 12, 15, 20, 24, 25.8, 27.2, 28.6, 30.5, 34, 40, 45, 47.5,
                    49.6, 51.8, 54.5, 60, 66, 72, 78, 84, 88.5)})
     us = [0, .02, .045, .068, .085, .11, .2, .32, .45, .58, .7, .82, .91, .938, .955, .975, .99, 1]
+    us, ths = gesciej(us, ths, roof, 2)
     sheet(M, us, ths, roof, UP, e=0.004)
-    rim(M, us, ths, lambda u, v: roof(u, v), UP, r=4, depth=14)
+    rim(M, us, ths, roof, UP, r=4, depth=14)
     sheet(M, np.linspace(0.02, 0.985, 8), np.linspace(-86, 86, 11), roof, UP, mat=1, flip=True, off=-22,
           e=0.004)
     one('dach', M, [pt, wn])
@@ -531,9 +531,9 @@ def build():
         rows = []
         for x, h in zip(xs, ht):
             o_ = on_roof(x, s * 586)
-            rows.append([M.add(o_ + V(0, s * dy, dz), V(0, s * ny, nz)) for dy, dz, ny, nz in
-                         ((25, -12, 1, 0), (21, h - 6, .9, .45), (13, h, .3, 1), (-13, h, -.3, 1),
-                          (-21, h - 6, -.9, .45), (-25, -4, -1, 0))])
+            q = fillet([(25, -12), (22, h), (-22, h), (-25, -12)], [0, 13, 13, 0], 5)
+            rows.append([M.add(o_ + V(0, s * dy, dz), V(0, s * (b[1] - a[1]), a[0] - b[0])) for (dy, dz), a, b in
+                         zip(q, [q[0]] + q[:-1], q[1:] + [q[-1]])])
         M.grid(rows, 0)
         for x in bars:                                                    # łapy z otworem pod spodem
             top = 1648 + (x - 1766) * 0.011
@@ -546,13 +546,12 @@ def build():
                 t = unit(path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)])
                 return V(0, s, 0), unit(np.cross(V(0, 1, 0), t) * -1)
 
-            sweep(M, path, [(-19, -7), (17, -7), (19, -3), (17, 5), (-17, 7), (-19, 3)], fr, mat=1,
-                  sharp=50)
+            sweep(M, path, fillet([(-19, -7), (18, -7), (18, 6), (-18, 7)], 4), fr, mat=1)
     for x in bars:
         top = 1648 + (x - 1766) * 0.011
         pts = [V(x + 6, y, top - 4 + 9 * (1 - (y / 546) ** 2)) for y in (-548, -400, -200, 0, 200, 400, 548)]
-        sweep(M, pts, [(-26, -3), (-18, -9), (18, -9), (26, -3), (20, 6), (-16, 7)],
-              lambda i: (V(1, 0, 0), UP), sharp=50)
+        sweep(M, pts, fillet([(-26, -3), (-18, -9), (18, -9), (26, -3), (20, 6), (-16, 7)], 8),
+              lambda i: (V(1, 0, 0), UP))
     one('relingi', M, [pl, li])
     M = Mesh()
     xs = list(np.linspace(1044, 3080, 20)) + [3108, 3126, 3140]
@@ -593,7 +592,7 @@ def build():
     bm = bmesh.new()
     a = V(470, -(hood_w(470) + 44), hood_z(470, hood_w(470)) - 4)
     up = unit(V(0.16, 0, 1))
-    bm_lathe(bm, a, up, [(0, 21), (10, 19), (26, 9), (34, 5), (34, 0)], 14)
+    bm_lathe(bm, a, up, [(0, 21), (10, 19), (26, 9), (34, 5), (34, 0)])
     bm_cyl(bm, a + up * 30, a + up * 800, 2.6, 6)
     OBJ['antena'] = solid('antena', bm, cz, 0)
 
@@ -630,10 +629,10 @@ def build():
     for y0, y1 in ((560, -70), (-60, -640)):
         a = glass_front(y0 / 716, 0.0) + V(-34, 0, 14)
         tip = glass_front((y0 * 0.35 + y1 * 0.65) / 690, 0.13) + nn * 16
-        bm_cyl(bm, a - V(0, 0, 18), a + V(0, 0, 10), 13, 12)
-        bm_tube(bm, [a + V(0, 0, 8), (a + tip) / 2 + nn * 12, tip], 5, 6, 4)
+        bm_cyl(bm, a - V(0, 0, 18), a + V(0, 0, 10), 13)
+        bm_tube(bm, [a + V(0, 0, 8), (a + tip) / 2 + nn * 12, tip], 5)
         bl = [glass_front(lerp(y0 - 90, y1, k / 5) / 690, 0.05 + 0.10 * k / 5) + nn * 8 for k in range(6)]
-        bm_tube(bm, bl, 6, 6, 2)
+        bm_tube(bm, bl, 6)
     OBJ['wycieraczki'] = solid('wycieraczki', bm, cz, 0)
 
     # --- progi, nadkola (poszerzenia), listwy na błotniku ---
@@ -660,8 +659,8 @@ def build():
 
         for ids, mat in ((range(c + 1), 1 if front else 0), (range(c, k), 0 if front else 1)):
             sweep(M, [side(*path[i]) for i in ids],
-                  [(-24, -45), (-24, 12), (-19, 23), (-6, 29), (46, 21), (62, 12), (66, -4)],
-                  lambda i, ids=ids, fr=fr: fr(ids[i]), mat=mat, sharp=50)
+                  fillet([(-24, -45), (-24, 28), (56, 20), (66, -4)], [0, 20, 24, 0]),
+                  lambda i, ids=ids, fr=fr: fr(ids[i]), mat=mat)
     panel(M, fillet([(462, 590), (600, 590), (600, 657), (420, 657)], 8), side, LEFT, grid=140, r=5,
           depth=6, off=9, mat=2)
     both('nadkole', M, [pt, pl, li])
@@ -670,7 +669,8 @@ def build():
     def bumper(path, sgn, name, zc, caps_from, beam, cap, extra):
         P_ = [V(x, y, 0) for x, y in path]
         full = P_ + [V(p[0], -p[1], 0) for p in P_[::-1][1:]]
-        full = spline(full, 5)
+        full = spline(full, 8)
+        beam, cap = (fillet(q, [0, *[10] * (len(q) - 2), 0]) for q in (beam, cap))
         nrm = []
         for i in range(len(full)):
             t = unit(full[min(i + 1, len(full) - 1)] - full[max(i - 1, 0)])
@@ -686,7 +686,7 @@ def build():
             c_ = min(ids, key=lambda i: abs(abs(full[i][1]) - caps_from))
             if extra:
                 q = [base[c_] + V(0, d, 0) for d in (-65, -54, 54, 65)]
-                sweep(M_, q, extra, lambda i: (V(sgn, 0, 0), UP), mat=1, sharp=40)
+                sweep(M_, q, fillet(extra, 10), lambda i: (V(sgn, 0, 0), UP), mat=1, sharp=40)
         one(name, M_, [pt, pl])                            # belka z blachy, reszta z plastiku
 
     beam = [(-95, -34), (-8, -34), (0, -24), (0, 44), (-4, 57), (-15, 70), (-95, 74)]
@@ -715,6 +715,9 @@ def build():
     return OBJ
 
 
+OBWOD = 72           # na tyle odcinków dzieli się obwód opony i obręczy
+
+
 def wheels(m):
     """Koło 15 cali, opona 225/75 R15 (s. 1690): promień 359 mm, w modelu lekko ugięta."""
     R, w = 354, 112
@@ -722,7 +725,8 @@ def wheels(m):
     prof = [(-86, 196), (-104, 214), (-114, 250), (-117, 285), (-112, 318), (-101, 338), (-92, 346),
             (-84, 350), (84, 350), (92, 346), (101, 338), (112, 318), (117, 285), (114, 250), (104, 214),
             (86, 196)]
-    n = 36
+    prof = fillet(prof, [0, 30, 0, 0, 30, 20, 0, 16, 16, 0, 20, 30, 0, 0, 30, 0], 1)      # łagodzi większe załamania
+    n = OBWOD
     rows = []
     for k in range(n):
         t = 2 * math.pi * k / n
@@ -750,6 +754,7 @@ def wheels(m):
     M = Mesh()                                             # obręcz: tylko to, co widać spoza opony
     prof = [(86, 201), (94, 205), (100, 202), (102, 196), (92, 190), (76, 185), (49, 178), (-10, 162),
             (-76, 176), (-96, 188), (-100, 196), (-96, 201)]
+    prof = fillet(prof, [0, 6, 6, 6, 6, 0, 0, 0, 0, 0, 0, 0], 2)                          # rant od zewnątrz
     seg = [unit(V(b[0] - a[0], b[1] - a[1])) for a, b in zip(prof, prof[1:])]
     for i, (a, b) in enumerate(zip(prof, prof[1:])):
         ends = []
@@ -757,7 +762,7 @@ def wheels(m):
             d = unit(seg[i] + other) if float(seg[i] @ other) > 0.7 else seg[i]
             ends.append([M.add((math.cos(t) * r, y, math.sin(t) * r),
                                V(math.cos(t) * d[0], -d[1], math.sin(t) * d[0]))
-                         for t in (2 * math.pi * k / 36 for k in range(36))])
+                         for t in (2 * math.pi * k / OBWOD for k in range(OBWOD))])
         M.grid(list(zip(*ends)), 0, close_u=True)
     parts.append(M.build('obrecz', [m['felga']]))
     dish = curve([(0, 92), (78, 92), (96, 87), (125, 75), (152, 62), (172, 52), (184, 49)])
@@ -772,19 +777,18 @@ def wheels(m):
 
     M = Mesh()
     slots = [fillet([pol(103, c - 18.5), pol(167, c - 17), pol(173, c), pol(167, c + 17), pol(103, c + 18.5)],
-                    [21, 21, 0, 21, 21], 4) for c in range(90, 450, 72)]
-    panel(M, [pol(180, 10 * k) for k in range(36)], disc, V(0, 1, 0), slots, grid=27, r=5, depth=16,
-          edge=32)
+                    [21, 21, 0, 21, 21]) for c in range(90, 450, 72)]
+    panel(M, [pol(180, 5 * k) for k in range(72)], disc, V(0, 1, 0), slots, grid=16, r=5, depth=16,
+          edge=16)
     parts.append(M.build('tarcza', [m['felga']]))
     bm = bmesh.new()                                       # chromowany dekiel z czarnym środkiem
-    bm_lathe(bm, (0, 88, 0), (0, 1, 0), [(0, 77), (6, 76), (13, 71), (19, 60), (22, 42), (23, 30)], 30, 0,
-             caps=False)
+    bm_lathe(bm, (0, 88, 0), (0, 1, 0), fillet([(0, 77), (6, 76), (19, 60), (23, 30)], [0, 14, 30, 0]), caps=False)
     for k in range(5):
         a, b = pol(56, 126 + 72 * k)
         bm_cyl(bm, V(a, 98, b), V(a, 119, b), 10.5, 6)
     parts.append(solid('dekiel', bm, m['chrom'], 0, smooth=40))
     bm = bmesh.new()
-    bm_cyl(bm, (0, 104, 0), (0, 113, 0), 30, 24, r2=27)
+    bm_cyl(bm, (0, 104, 0), (0, 113, 0), 30, r2=27)
     parts.append(solid('srodek_dekla', bm, m['czarny'], 0))
     w0 = join('kolo_LP', parts)
     import bpy
@@ -813,28 +817,28 @@ def interior(m):
             (700, 780), (660, 800)]
     bm_prism(bm, prof, lambda x, z: V(x, -735, z), lambda x, z: V(x, 735, z))
     bm_box(bm, (960, 372, 1104), (150, 400, 56), rotm('y', -10), (0.8, 0.94))
-    parts.append(solid('deska', bm, wn, 16, 3))
+    parts.append(solid('deska', bm, wn, 16))
     bm = bmesh.new()                                       # kierownica po lewej
     ax = unit(V(0.86, 0, 0.42))
     c = V(1126, 372, 1048)
     from geo import basis
     a, b = basis(ax)
-    ring = [c + (a * math.cos(t) + b * math.sin(t)) * 186 for t in np.linspace(0, 2 * math.pi, 37)]
-    bm_tube(bm, ring, 14, 8, 1, caps=False)
-    bm_cyl(bm, c - ax * 210, c - ax * 18, 34, 14)
-    bm_cyl(bm, c - ax * 28, c + ax * 4, 74, 20)
+    ring = [c + (a * math.cos(t) + b * math.sin(t)) * 186 for t in np.linspace(0, 2 * math.pi, 73)]
+    bm_tube(bm, ring, 14, gladko=False, caps=False)
+    bm_cyl(bm, c - ax * 210, c - ax * 18, 34)
+    bm_cyl(bm, c - ax * 28, c + ax * 4, 74)
     for t in (0.0, math.pi / 2, math.pi):
         e = c + (a * math.cos(t) + b * math.sin(t)) * 180
-        bm_cyl(bm, c - ax * 10, e, 13, 8)
+        bm_cyl(bm, c - ax * 10, e, 13)
     parts.append(solid('kierownica', bm, cz, 0))
     for y in (372, -372):
         bm = bmesh.new()
         bm_box(bm, (1500, y, 640), (500, 500, 170), rotm('y', 6))
         bm_box(bm, (1742, y, 930), (150, 480, 600), rotm('y', 16), (0.8, 0.86))
         bm_box(bm, (1846, y, 1290), (100, 250, 170), rotm('y', 14), (0.8, 0.9))
-        parts.append(solid('fotel', bm, seat, 44, 3, angle=20, smooth=60))
+        parts.append(solid('fotel', bm, seat, 44, angle=20, smooth=60))
     bm = bmesh.new()
     bm_box(bm, (2300, 0, 660), (480, 1090, 170), rotm('y', 6))              # mieści się między nadkolami
     bm_box(bm, (2540, 0, 930), (140, 1090, 540), rotm('y', 16), (0.8, 0.96))
-    parts.append(solid('kanapa', bm, seat, 44, 3, angle=20, smooth=60))
+    parts.append(solid('kanapa', bm, seat, 44, angle=20, smooth=60))
     OBJ['wnetrze'] = join('wnetrze', parts)

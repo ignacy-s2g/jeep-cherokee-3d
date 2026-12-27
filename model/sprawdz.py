@@ -1,5 +1,9 @@
-"""Sprawdza, czy części komory mieszczą się pod zamkniętą maską i za pasem przednim."""
+"""Sprawdza, czy części komory mieszczą się pod maską i za pasem przednim oraz czy na krągłościach widać kanty."""
+import math
+
 import numpy as np
+
+import zmniejsz
 
 
 def check(objs, bay, nad):
@@ -25,3 +29,25 @@ def check(objs, bay, nad):
         if up > 0 or fr > 0:
             bad.append((o.name, round(up), round(fr), at))
     return bad
+
+
+def kanty(path, prog=18):
+    """Procent długości gładkich krawędzi, na których sąsiednie ściany załamują się o więcej niż `prog` stopni."""
+    j, blob = zmniejsz.read(path)
+    ostre = razem = 0.0
+    for n in j['nodes']:
+        for p in j['meshes'][n['mesh']]['primitives'] if 'mesh' in n else []:
+            q = zmniejsz.elementy(j, blob, p['attributes']['POSITION']) * float(n['scale'][0])
+            t = zmniejsz.elementy(j, blob, p['indices']).reshape(-1, 3).astype(int)
+            nor = np.cross(q[t[:, 1]] - q[t[:, 0]], q[t[:, 2]] - q[t[:, 0]])
+            pole = np.linalg.norm(nor, axis=1)
+            t, nor = t[pole > 0], nor[pole > 0] / pole[pole > 0, None]
+            k = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), axis=1)
+            o = np.lexsort((k[:, 1], k[:, 0]))
+            k, sciana = k[o], np.tile(np.arange(len(t)), 3)[o]
+            para = np.flatnonzero((k[1:] == k[:-1]).all(1))    # wspólne wierzchołki, czyli wspólne normalne
+            dl = np.linalg.norm(q[k[para, 0]] - q[k[para, 1]], axis=1)
+            cos = (nor[sciana[para]] * nor[sciana[para + 1]]).sum(1)
+            razem += dl.sum()
+            ostre += dl[cos < math.cos(math.radians(prog))].sum()
+    return 100 * ostre / razem
