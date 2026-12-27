@@ -15,8 +15,8 @@
       "narzedzia": ["latarka", "telefon do zdjęć", "miernik napięcia, jeśli masz"],
       "strony": [],
       "punkty": [
-        {"id": "cisnienie", "nazwa": "Ciśnienie z naklejki", "czesc": "kolo", "pole": "cisnienie", "strony": [1687],
-          "kroki": [{"t": "Poszukaj naklejki z ciśnieniem przy drzwiach kierowcy.", "nasze": true}, "Przepisz z niej wartości. Instrukcja ich nie podaje, tylko odsyła do naklejki."]},
+        {"id": "cisnienie", "nazwa": "Ciśnienie i rozmiar opon", "czesc": "kolo", "pole": "cisnienie", "strony": [1686, 1687],
+          "kroki": [{"t": "Poszukaj naklejki z ciśnieniem przy drzwiach kierowcy.", "nasze": true}, "Przepisz z niej wartości. Instrukcja ich nie podaje, tylko odsyła do naklejki.", "Porównaj rozmiar na naklejce z napisem na boku opony. Za duże opony mogą uszkodzić napęd."]},
         {"id": "pasek", "nazwa": "Naklejka z biegiem paska", "czesc": "pasek", "strony": [218, 251],
           "kroki": ["Znajdź pod maską naklejkę z rysunkiem, którędy biegnie pasek.", {"t": "Zrób jej zdjęcie, zanim wyblaknie do reszty.", "nasze": true}, "Źle założony pasek kręci pompą wody w przeciwną stronę i silnik się przegrzewa."]},
         {"id": "tabliczka", "nazwa": "Kod lakieru", "czesc": "tabliczka", "strony": [4, 1697],

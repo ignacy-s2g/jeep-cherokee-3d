@@ -144,7 +144,7 @@ def structure(m, nad):
         w = nad.hood_w(x)
         zt = top(x, w)
         zs = sec(x)
-        pts = [(0, w + 62 * step(x, -505, -420), zt + 2), (.05, w - 17, zt - 1), (.09, w - 24, zt - 9), (.5, w - 34, zs + 26),
+        pts = [(0, w + 40 * step(x, -505, -420), zt + 2), (.05, w - 17, zt - 1), (.09, w - 24, zt - 9), (.5, w - 34, zs + 26),
                (.58, w - 58, zs + 3), (.8, 470, zs - 12), (.86, 446, zs - 34), (1, 436, 590)]
         y = curve([(a, b) for a, b, _ in pts])(t)
         z = curve([(a, c) for a, _, c in pts])(t)

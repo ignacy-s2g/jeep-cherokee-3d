@@ -1,13 +1,13 @@
 // Wspólne klocki strony, lista i karta części oraz wybór lakieru. Działa także bez 3D.
 
-// Lakiery rocznika 1999 (s. 1697). Barwy na ekranie są dobrane na oko.
+// Lakiery rocznika 1999 (s. 1697). TCN dobrany do zdjęć auta, pozostałe barwy na oko.
 export const LAKIERY = [
+  {kod: 'TCN', nazwa: 'Deep Amethyst', kolor: '#383648', perla: true},
   {kod: 'VB3', nazwa: 'Intense Blue', kolor: '#1c3f8c', perla: true},
   {kod: 'PR4', nazwa: 'Flame Red', kolor: '#b1121b', perla: false},
   {kod: 'VEA', nazwa: 'Chili Pepper Red', kolor: '#74121d', perla: true},
   {kod: 'SG8', nazwa: 'Forest Green', kolor: '#1c3a2e', perla: true},
   {kod: 'RJP', nazwa: 'Medium Fern', kolor: '#54715f', perla: true},
-  {kod: 'TCN', nazwa: 'Deep Amethyst', kolor: '#3b2447', perla: true},
   {kod: 'WTD', nazwa: 'Desert Sand', kolor: '#b7a383', perla: false},
   {kod: 'TQ7', nazwa: 'Gunmetal', kolor: '#5a6166', perla: true},
   {kod: 'DX8', nazwa: 'Black', kolor: '#0f1012', perla: false},

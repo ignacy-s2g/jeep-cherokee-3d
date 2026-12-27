@@ -55,7 +55,7 @@ function zBase64(tekst) {
 
 /* ---------- otoczenie ---------- */
 
-// Studio widać tylko w odbiciach na lakierze i szybach.
+// Studio widać tylko w odbiciach na lakierze i szybach. Jasna podłoga, bo w ciemnym lakierze boki auta odbijają głównie ziemię.
 function studio(renderer) {
   const s = new T.Scene();
   const plansza = (w, h, sila, poz) => {
@@ -67,7 +67,7 @@ function studio(renderer) {
   s.add(new T.Mesh(new T.SphereGeometry(30, 32, 16), new T.ShaderMaterial({
     side: T.BackSide,
     vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'varying vec3 p;void main(){float h=p.y;vec3 c=mix(vec3(.16,.165,.17),vec3(.62,.66,.70),smoothstep(-.15,.25,h));c=mix(c,vec3(.85,.88,.92),smoothstep(.3,1.,h));gl_FragColor=vec4(c,1.);}',
+    fragmentShader: 'varying vec3 p;void main(){float h=p.y;vec3 c=mix(vec3(.3,.305,.31),vec3(.62,.66,.70),smoothstep(-.15,.25,h));c=mix(c,vec3(.85,.88,.92),smoothstep(.3,1.,h));gl_FragColor=vec4(c,1.);}',
   })));
   plansza(10, 5, 5, [0, 9, 0]);
   plansza(12, 1.6, 4, [9, 4, 2]);
@@ -185,7 +185,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
 
   let szer = 1, wys = 1, dol = 0, zajete = {x: 0, y: 0};       // dol: wysokość paska widoków, zajete: lewy dolny róg przycisków
   const stan = {widok: 'nadwozie', rentgen: false, czesc: null, cel: null};
-  const srodowisko = {lakier: new T.Color('#1f3f86'), perla: true, grillWKolorze: false};
+  const srodowisko = {lakier: new T.Color('#383648'), perla: true, grillWKolorze: true};
 
   /* --- wczytanie auta --- */
   const razem = fetch('model/info.json').then(r => r.json()).then(i => i.bajty).catch(() => 3.7e6);

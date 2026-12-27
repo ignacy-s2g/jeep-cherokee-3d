@@ -11,11 +11,16 @@ const $ = id => document.getElementById(id);
 const KLUCZ = 'jeep.wyglad';
 
 const pamiec = {                                               // kopia wyglądu w przeglądarce, żeby auto od razu miało swój kolor
-  czytaj() { try { return JSON.parse(localStorage.getItem(KLUCZ)) ?? {}; } catch { return {}; } },
-  zapisz(w) { try { localStorage.setItem(KLUCZ, JSON.stringify(w)); } catch { /* brak miejsca lub zgody */ } },
+  czytaj() {
+    try {
+      const {v, ...w} = JSON.parse(localStorage.getItem(KLUCZ)) ?? {};
+      return !v && w.lakier === 'VB3' && !w.grillWKolorze ? {} : w;         // dawny wygląd domyślny, sprzed zdjęć auta
+    } catch { return {}; }
+  },
+  zapisz(w) { try { localStorage.setItem(KLUCZ, JSON.stringify({...w, v: 2})); } catch { /* brak miejsca lub zgody */ } },
 };
-const wyglad = {lakier: 'VB3', grillWKolorze: false, ...pamiec.czytaj()};
-if (!LAKIERY.some(l => l.kod === wyglad.lakier)) wyglad.lakier = 'VB3';
+const wyglad = {lakier: 'TCN', grillWKolorze: true, ...pamiec.czytaj()};
+if (!LAKIERY.some(l => l.kod === wyglad.lakier)) wyglad.lakier = 'TCN';
 
 let scena = null, widok = 'nadwozie', rentgen = false, uklad = '';
 

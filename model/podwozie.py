@@ -49,7 +49,8 @@ def build(nad):
         out = V(0, s, 0)
         ztop = lambda x: nad.ZD(x) + 3
         o = ([(560, 420), (2110, 420), (2250, 660), (2360, 790), (2800, 790), (2890, 690), (3000, 440),
-              (3330, 500), (3330, 1090), (3120, ztop(3120)), (1120, ztop(1120)), (690, 1070), (560, 1040)])
+              (3330, 500), (3330, 1065), (3313, 1166), (3288, 1267), (3256, 1370), (3209, 1474),
+              (3160, ztop(3160)), (1120, ztop(1120)), (690, 1070), (560, 1040)])
         panel(M, o, sd, out, [fillet(nad.WIN_F, [22, 24, 26, 60], 4), fillet(nad.WIN_R, 24, 4),
                               fillet(nad.WIN_Q, 26, 4)], grid=170, hem=False, off=-26)
         for xc in (0, 2576):                               # nadkola
@@ -63,9 +64,10 @@ def build(nad):
             g = lambda a, r: V(xc + r * math.cos(math.radians(a)), s * 560, 345 + r * math.sin(math.radians(a)))
             sheet(M, np.linspace(14, 166, 15), [150, 300, 440], g, out, e=0.5)
     gate = lambda y, z: nad.gate(y, z) - V(26, 0, 0)
-    e = [(nad.GATE(z) + 16, z) for z in (560, 800, 945, 1060, 1200, 1350, 1470, 1545)]
+    e = [(nad.GATE(z) + 16, z) for z in (560, 800, 945, 1060, 1200, 1350)]
+    e += [(nad.gate_flat(z) + 45, z) for z in (1470, 1545)]            # do narożnika pod krawędzią dachu
     panel(M, e + [(-y, z) for y, z in e[::-1]], gate, V(1, 0, 0),
-          [fillet([(552, 1096), (-552, 1096), (-496, 1470), (496, 1470)], 42, 5)], grid=200, hem=False)
+          [fillet([(602, 1099), (-602, 1099), (-551, 1484), (551, 1484)], 50, 5)], grid=200, hem=False)
     skin = [M.build('tlo', pod)]                           # w prześwietleniu znika razem z blachą
 
     bm = bmesh.new()
@@ -75,7 +77,7 @@ def build(nad):
     skin.append(solid('tlo', bm, pod, 4, 1))
     OBJ['tlo'] = join('tlo', skin)
     bm = bmesh.new()                                       # zasłania pustkę pod silnikiem; w widoku od spodu znika
-    bm_box(bm, (30, 0, 372), (1120, 880, 10))
+    bm_box(bm, (100, 0, 400), (980, 880, 10))
     OBJ['zaslona'] = solid('zaslona', bm, cz, 0)
 
     podloga(pod)

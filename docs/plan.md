@@ -15,14 +15,14 @@
 | Temat | Decyzja |
 |---|---|
 | Auto | 4.0L, automat AW4, 4x4 z reduktorem NV231, kierownica po lewej, seryjne, licznik w km |
-| Nadwozie | cztery drzwi boczne, niebieski lakier, czarny grill |
-| Do sprawdzenia przy aucie | odcień: zakładamy Intense Blue, kod VB3 (s. 1697); rozstrzyga tabliczka w komorze silnika (s. 4) |
+| Nadwozie | cztery drzwi boczne, relingi z dwiema poprzeczkami, stalowe felgi z pięcioma otworami, beżowe fotele; belki zderzaków, poszerzenia i grill w kolorze auta |
+| Do sprawdzenia przy aucie | kod lakieru: ze zdjęć wychodzi Deep Amethyst, kod TCN (s. 1697); rozstrzyga tabliczka w komorze silnika (s. 4). Rozmiar opon: napis na boku opony |
 | Kolejność | najpierw terminy, potem rdza |
 | Urządzenia | iPhone i MacBook ze wspólnymi danymi; starszy laptop z Windows najwyżej do etapu 4 |
 | Przypomnienia | Kalendarz Apple na iPhonie |
 | Hosting | prywatna strona w Claude, kod w tym repozytorium |
 | Wygląd 3D | własny model techniczny: dobra ilustracja, nie zdjęcie |
-| Zdjęcia | przyślesz je później; nic na nie nie czeka |
+| Zdjęcia | osiem zdjęć całego auta z 27 grudnia 2026; służą tylko do porównania, nie ma ich w repozytorium ani na stronie |
 
 ## Etap 0. Próba 3D: zaliczona 27 grudnia 2026
 
@@ -45,7 +45,18 @@
 
 Zakryj tablicę rejestracyjną i numer VIN, nie są mi potrzebne. Zdjęcia służą tylko do porównania: nie trafią do repozytorium ani na stronę, chyba że o to poprosisz.
 
-**Jedna runda poprawek po zdjęciach, równolegle z etapem 1:** odcień w `LAKIERY` (`app/js/ui.js`), felgi (`wheels`) i dodatki w `model/nadwozie.py`, układ pod maską w `model/komora.py`, kamery w `app/data/parts.json`. Potem `python model/build_xj.py`, `node tests/ui.cjs` i nowa wersja strony.
+**Runda poprawek po zdjęciach: zrobiona 27 grudnia 2026.** Położenie aparatu policzone dla czterech zdjęć (bok, przód, tył, skos), potem obrys modelu nałożony na zdjęcie. Znane wymiary, np. tablica 520 × 114 mm i reflektor 200 × 142 mm, trafiają średnio co do 11–12 mm, a na skosie co do 22 mm.
+
+| Różnica względem auta | Poprawka |
+|---|---|
+| lakier VB3, czarny grill | TCN, grill w kolorze auta; odcień w cieniu i w świetle różni się od średniej ze zdjęć o mniej niż 10° |
+| boczne listwy 9 cm za nisko, boczny kierunkowskaz 45 cm za daleko z tyłu | przesunięte na miejsce ze zdjęcia |
+| tylna szyba, klapa i pas z reflektorami za wąskie | poszerzone; klapa zachodzi na bok auta |
+| lampy tylne z trzema pasami | cztery: czerwony, pomarańczowy, biały, duży czerwony |
+| zderzaki i poszerzenia prawie czarne | belki i poszerzenia w lakierze, narożniki i listwy z szarego plastiku |
+| brak relingów, inne felgi, szare fotele, kanciaste lusterka | dodane albo zbudowane od nowa |
+
+Układ pod maską czeka na zdjęcia komory silnika.
 
 ## Etap 1. Terminy i przypomnienia
 

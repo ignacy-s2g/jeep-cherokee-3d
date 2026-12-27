@@ -170,19 +170,30 @@ async function drobne(b, srv) {
   {
     const {s, k} = await otworz(b, srv.adres);
     const [start, grill] = await s.evaluate(() => window.scenaTest.test.kolory());
-    sprawdz('start: grill nie jest w kolorze auta', start !== grill);
+    sprawdz('start: lakier i grill jak na zdjęciach auta', start === '#383648' && grill === start, `${start} ${grill}`);
     await s.click('#lakier');
     await uklad(s, 'okno lakieru');
     await s.click('#probki [aria-label$="kod PR4"]');
     await s.click('label[for=grill]');
     await spokoj(s);
     const [l1, g1] = await s.evaluate(() => window.scenaTest.test.kolory());
-    sprawdz('lakier i grill zmieniają się od razu', l1 !== start && g1 === l1, `${start} → ${l1}, grill ${g1}`);
+    sprawdz('lakier i grill zmieniają się od razu', l1 !== start && g1 !== grill && g1 !== l1, `${start} → ${l1}, grill ${g1}`);
     await s.reload();
     await s.waitForFunction(() => window.scenaTest, null, {timeout: 120000});
     await spokoj(s);
     const [l2, g2] = await s.evaluate(() => window.scenaTest.test.kolory());
     sprawdz('lakier i grill zostają po odświeżeniu', l2 === l1 && g2 === g1, `${l2} ${g2}`);
+    for (const [co, zapis, lakier] of [
+      ['dawny wygląd domyślny ustępuje zdjęciom', {lakier: 'VB3', grillWKolorze: false}, '#383648'],
+      ['ten sam wygląd wybrany świadomie zostaje', {lakier: 'VB3', grillWKolorze: false, v: 2}, '#1c3f8c'],
+      ['dawny własny wybór zostaje', {lakier: 'DX8', grillWKolorze: false}, '#0f1012'],
+    ]) {
+      await s.evaluate(z => localStorage.setItem('jeep.wyglad', JSON.stringify(z)), zapis);
+      await s.reload();
+      await s.waitForFunction(() => window.scenaTest, null, {timeout: 120000});
+      const [l] = await s.evaluate(() => window.scenaTest.test.kolory());
+      sprawdz(co, l === lakier, l);
+    }
     await k.close();
   }
 
