@@ -73,7 +73,7 @@ export function rysujListe(cel, dane, naWybor) {
       el('h2', {}, g.nazwa),
       el('p', {}, g.opis),
       el('ul', {}, ...dane.czesci.filter(c => c.grupa === g.id).map(c =>
-        el('li', {}, el('button', {type: 'button', 'data-czesc': c.id, onclick: () => naWybor(c.id)},
+        el('li', {}, el('button', {type: 'button', 'data-czesc': c.id, 'data-k': `l-${c.id}`, onclick: () => naWybor(c.id)},
           el('span', {}, c.nazwa), el('small', {}, c.skrot)))))
     )),
   );

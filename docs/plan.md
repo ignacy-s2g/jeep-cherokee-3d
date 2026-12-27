@@ -16,7 +16,7 @@
 |---|---|
 | Auto | 4.0L, automat AW4, 4x4 z reduktorem NV231, kierownica po lewej, seryjne, licznik w km |
 | Nadwozie | cztery drzwi boczne, niebieski lakier, czarny grill |
-| Do sprawdzenia przy aucie | odcień: zakładamy Intense Blue, kod VB3 (s. 1697); rozstrzyga tabliczka w komorze silnika (s. 5) |
+| Do sprawdzenia przy aucie | odcień: zakładamy Intense Blue, kod VB3 (s. 1697); rozstrzyga tabliczka w komorze silnika (s. 4) |
 | Kolejność | najpierw terminy, potem rdza |
 | Urządzenia | iPhone i MacBook ze wspólnymi danymi; starszy laptop z Windows najwyżej do etapu 4 |
 | Przypomnienia | Kalendarz Apple na iPhonie |

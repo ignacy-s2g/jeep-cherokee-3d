@@ -6,10 +6,13 @@ const udawanyClaude = require('./udawany-claude.js');
 const APP = path.resolve(__dirname, '..', 'app');
 const TYPY = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.woff2': 'font/woff2'};
 
+const PIKSEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
 function serwer() {
   const s = http.createServer((zapytanie, odp) => {
     let u = decodeURIComponent(zapytanie.url.split('?')[0]);
     if (u.endsWith('/')) u += 'index.html';
+    if (u.startsWith('/_blob/')) { odp.writeHead(200, {'content-type': 'image/png'}).end(PIKSEL); return; }   // zdjęcie dodane przez stronę
     const plik = path.join(APP, path.normalize(u));
     if (!plik.startsWith(APP + path.sep)) { odp.writeHead(403).end(); return; }
     fs.readFile(plik, (blad, tresc) => {
@@ -43,7 +46,10 @@ async function otworz(b, adres, {w = 390, h = 844, motyw = 'light', dotyk = w < 
   s.on('pageerror', e => bledy.push(e.message));
   s.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) bledy.push(`${r.status()} ${r.url()}`); });
   if (claude) await s.addInitScript(udawanyClaude, claude);
-  if (bez3D) await s.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  if (bez3D) await s.addInitScript(() => {
+    const zwykly = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (typ, ...reszta) { return /webgl/.test(typ) ? null : zwykly.call(this, typ, ...reszta); };
+  });
   await s.goto(adres);
   if (!bez3D) {
     await s.waitForFunction(() => window.scenaTest, null, {timeout: 120000});

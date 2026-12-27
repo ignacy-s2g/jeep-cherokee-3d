@@ -94,7 +94,7 @@ h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;te
 #widoki button{min-height:44px;padding:0 17px;border:0;border-radius:22px;background:none;font-size:18px}
 #widoki button[aria-pressed=true]{background:var(--tusz);color:var(--panel)}
 
-#panel{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));outline:0}
+#panel{position:relative;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));outline:0}
 #panel>*{padding-bottom:28px}
 #lista h2+p{margin:0 0 6px;color:var(--cichy);font-size:16px;line-height:1.4}
 #lista ul{list-style:none;margin:0;padding:0}
@@ -133,6 +133,7 @@ small b[data-status=ok]{color:var(--ok)}
 .dalej{display:block;width:100%;min-height:48px;padding:0;border:0;border-top:1px solid var(--kreska);background:none;text-align:left;font-weight:600}
 .dalej::after{content:"";float:right;width:9px;height:9px;margin:9px 5px 0 0;border:solid var(--cichy);border-width:2.4px 2.4px 0 0;transform:rotate(45deg)}
 .odnosnik{min-height:44px;padding:0 4px;border:0;background:none;font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--zolty)}
+#kalendarz .odnosnik{padding:0}
 .nawyki{list-style:none;margin:0;padding:0;max-width:62ch}
 .nawyki li{padding:6px 0}
 .zaproszenie{margin-top:14px;padding:14px 16px 16px;background:var(--pole);border-radius:12px}

@@ -1,6 +1,8 @@
 # Jeep
 
-Prywatna strona 3D do dbania o Jeepa Cherokee Sport 1999 (4.0L, automat AW4, 4x4 NV231): terminy, rdza, a później objawy i odczyt z auta.
+Prywatna strona 3D do dbania o Jeepa Cherokee Sport 1999 (4.0L, automat AW4, 4x4 NV231).
+
+Działa: model 3D z opisanymi częściami, terminy serwisu, kontrola miesięczna krok po kroku na modelu, historia ze zdjęciami i przypomnienie do Kalendarza. W planie: mapa rdzy, objawy i odczyt z auta.
 
 - [Plan](docs/plan.md): etapy, decyzje, sposób sprawdzania
 - [Notatki z instrukcji serwisowej](docs/notatki-z-instrukcji.md): fakty z numerami stron PDF
@@ -11,18 +13,30 @@ Prywatna strona 3D do dbania o Jeepa Cherokee Sport 1999 (4.0L, automat AW4, 4x4
 |---|---|
 | `app/` | strona: zwykłe moduły JS, bez budowania. Publikuje się ją w całości, z `index.html` na górze |
 | `app/data/parts.json` | karty części: opis, kroki, numery stron, ustawienie kamery |
+| `app/data/tasks.json` | zadania: odstępy, kroki, co powiedzieć w warsztacie, punkty przeglądów |
+| `app/data/specs.json` | płyny, ilości i momenty dokręcania, każda wartość z numerem strony |
+| `app/js/schedule.js`, `vin.js`, `ics.js` | liczenie terminów, odczyt VIN i plik do Kalendarza, bez dotykania strony |
+| `app/js/store.js` | zapis w bazie strony w Claude, wspólny dla telefonu i komputera |
+| `app/js/tasks.js`, `forms.js`, `history.js`, `photos.js` | ekrany: zadania i przewodnik, formularze, historia i dane auta, zdjęcia |
 | `model/` | skrypty, które budują model 3D, i gotowy `xj.glb` do podglądu |
-| `tests/` | sprawdzanie strony w Chromium |
+| `tests/` | testy liczenia i strony w Chromium. `udawany-claude.js` zastępuje bazę, pliki i zdjęcia z Claude |
+| `tools/` | porównanie liczb z instrukcją |
 
 ## Polecenia
 
 ```
-node tests/ui.cjs                 # wszystkie testy, około minuty (Playwright i Chromium)
-node tests/ui.cjs telefon         # jedna część: telefon, telefon2, laptop, laptop2, przeglad, drobne, rozmiary
+node --test tests/*.test.js       # terminy, VIN, plik do Kalendarza, zapis i dane
+node tests/ui.cjs                 # cała strona, kilka minut (Playwright i Chromium)
+node tests/ui.cjs ekrany_a        # jedna część, nazwy są na końcu tests/ui.cjs
+python3 -I tools/verify_specs.py instrukcja.pdf   # czy każda liczba ma cytat na podanej stronie PDF
 python model/build_xj.py          # nowy model (Python 3.13, bpy 5.3.1, numpy)
 ```
 
 Strony w Claude nie podają plików `.glb` ani `.bin`, dlatego skrypt zapisuje model także jako tekst w `app/model/xj.json`.
+
+## Zapis danych
+
+Przebieg, wpisy i zdjęcia są w bazie strony w Claude, nie w repozytorium. Czyta je i zapisuje tylko osoba, do której należy strona. Kopię w pliku, bez zdjęć, robi się na stronie, w zakładce Historia.
 
 ## Prawa autorskie
 

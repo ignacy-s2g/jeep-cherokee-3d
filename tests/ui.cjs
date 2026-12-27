@@ -2,6 +2,7 @@
 // Telefon 390 × 844 i laptop 1440 × 900, motyw jasny i ciemny. Części idą równolegle.
 const fs = require('fs'), path = require('path'), {spawn} = require('child_process');
 const {serwer, przegladarka, otworz, spokoj} = require('./serwer.cjs');
+const {przyklad} = require('./przyklad.cjs');
 
 const APP = path.resolve(__dirname, '..', 'app');
 const dane = JSON.parse(fs.readFileSync(path.join(APP, 'data/parts.json'), 'utf8'));
@@ -15,7 +16,7 @@ const sprawdz = (nazwa, warunek, wiecej = '') => {
   else { zle.push(nazwa); console.log(`  ŹLE  ${nazwa} ${wiecej}`); }
 };
 const stan = s => s.evaluate(() => window.scenaTest.stan());
-const naglowek = s => s.textContent('#karta h2');
+const naglowek = async s => (await s.textContent('#karta h2')).replace(/\u00a0/g, ' ');
 
 async function dotknij(s, x, y) {      // współrzędne względem sceny
   const r = await s.locator('#plotno').boundingBox();
@@ -29,15 +30,28 @@ async function uklad(s, opis) {
     const widac = e => e.offsetParent !== null && e.getBoundingClientRect().width > 0;
     return {
       szerzej: document.documentElement.scrollWidth - innerWidth,
-      male: [...document.querySelectorAll('button, label, input:not(label input)')].filter(widac)
-        .map(e => [e.id || e.textContent.trim().slice(0, 24), e.getBoundingClientRect()])
-        .filter(([, r]) => r.width < 44 || r.height < 44).map(([n, r]) => `${n} ${r.width | 0}×${r.height | 0}`),
-      uciete: [...document.querySelectorAll('#panel *, #widoki button')].filter(e => widac(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')
+      wyzej: document.documentElement.scrollHeight - innerHeight,
+      // Celem jest pole albo podpis, gdy samo pole jest ukryte. Osiem punktów przeglądu na wąskim telefonie może być węższych.
+      male: [...document.querySelectorAll('button, select, summary, label, input:not(label input, [type=file])')].filter(e => widac(e) && !(e.matches('label') && e.control && !/file|radio|checkbox/.test(e.control.type)))
+        .map(e => [e.id || e.textContent.trim().slice(0, 24), e.getBoundingClientRect(), e.closest('.postep') ? 36 : 44])
+        .filter(([, r, min]) => r.width < min || r.height < 44).map(([n, r]) => `${n} ${r.width | 0}×${r.height | 0}`),
+      slabe: [...new Set([...document.querySelectorAll('#panel *, #widoki *, #przybory *, #kolory *, #powiadomienie *')].filter(e => widac(e) && !e.closest('[disabled], .ukryte') && [...e.childNodes].some(w => w.nodeType === 3 && w.data.trim())).map(e => {
+        const c = getComputedStyle(e), px = parseFloat(c.fontSize), duzy = px >= 24 || (px >= 18.66 && Number(c.fontWeight) >= 700);
+        let tlo = e;
+        const kolorTla = x => ['::before', null].map(czego => getComputedStyle(x, czego)).filter(w => w.content !== 'none').map(w => w.backgroundColor).find(k => !/, 0\)$|transparent/.test(k));
+        while (tlo && !kolorTla(tlo)) tlo = tlo.parentElement;
+        const jasnosc = k => k.match(/[\d.]+/g).slice(0, 3).map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4).reduce((s, n, i) => s + n * [.2126, .7152, .0722][i], 0);
+        const [a, b] = [c.color, kolorTla(tlo ?? document.body)].map(jasnosc).sort((x, y) => y - x), k = (a + .05) / (b + .05);
+        return k < (duzy ? 3 : 4.5) && `${e.textContent.trim().slice(0, 24)} ${k.toFixed(1)}`;
+      }).filter(Boolean))],
+      uciete: [...document.querySelectorAll('#panel *, #widoki button')].filter(e => widac(e) && !e.matches('[type=file], .ukryte') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')
         .map(e => e.textContent.trim().slice(0, 30)),
     };
   });
   sprawdz(`${opis}: strona nie wychodzi na boki`, u.szerzej <= 0, `o ${u.szerzej} px`);
+  sprawdz(`${opis}: przewija się tylko panel, nie cała strona`, u.wyzej <= 0, `o ${u.wyzej} px`);
   sprawdz(`${opis}: cele dotyku mają co najmniej 44 px`, !u.male.length, u.male.join(', '));
+  sprawdz(`${opis}: tekst jest czytelny na swoim tle`, !u.slabe.length, u.slabe.slice(0, 4).join(' | '));
   sprawdz(`${opis}: tekst się mieści`, !u.uciete.length, u.uciete.join(' | '));
 }
 
@@ -81,8 +95,8 @@ async function karty(b, srv, opis, reszta) {
 }
 
 // Z ustawień początkowych: ile części da się dotknąć bez obracania.
-async function przeglad(b, srv, opis) {
-  const {s, k} = await otworz(b, srv.adres, EKRANY[opis]);
+async function przeglad(b, srv, opis, claude) {
+  const {s, k} = await otworz(b, srv.adres, {...EKRANY[opis], claude});
   for (const [widok, ile] of [['nadwozie', 5], ['silnik', 15], ['spod', 8]]) {
     await s.click(`#widoki [data-widok=${widok}]`);
     await spokoj(s);
@@ -115,6 +129,10 @@ async function drobne(b, srv) {
     const g = await s.evaluate(() => window.scenaTest.test.gdzie('bagnet_oleju'));
     await dotknij(s, g.x - 14, g.y - 8);
     sprawdz('16 px obok uchwytu bagnetu nadal otwiera bagnet', (await stan(s)).czesc === 'bagnet_oleju', JSON.stringify(await stan(s)));
+    await s.keyboard.press('Escape');
+    await s.focus('#lista [data-czesc=bagnet_oleju]');
+    await s.keyboard.press('Enter');
+    await spokoj(s);
     await s.keyboard.press('Escape');
     await spokoj(s);
     sprawdz('Escape wraca do listy', await s.isVisible('#lista') && (await stan(s)).czesc === null);
@@ -182,11 +200,49 @@ async function drobne(b, srv) {
     await k.close();
   }
 
+  // Motyw zmieniony w trakcie: garaż ciemnieje razem z panelem, bez odświeżania.
+  {
+    const {s, k} = await otworz(b, srv.adres);
+    const jasnosc = async () => {                              // średnia jasność skrawka ściany nad autem
+      const png = (await s.screenshot({clip: {x: 8, y: 52, width: 40, height: 20}})).toString('base64');
+      return s.evaluate(async d => {
+        const i = new Image(), c = document.createElement('canvas'), g = c.getContext('2d');
+        i.src = `data:image/png;base64,${d}`;
+        await i.decode();
+        g.drawImage(i, 0, 0);
+        const p = g.getImageData(0, 0, i.width, i.height).data;
+        return p.reduce((a, n, j) => j % 4 === 3 ? a : a + n, 0) / (p.length * .75);
+      }, png);
+    };
+    const jasno = await jasnosc();
+    await s.emulateMedia({colorScheme: 'dark'});
+    await spokoj(s);
+    const ciemno = await jasnosc();
+    await s.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+    await spokoj(s);
+    const znowu = await jasnosc();
+    sprawdz('motyw zmienia się bez odświeżania', ciemno < jasno - 80 && Math.abs(znowu - jasno) < 6, [jasno, ciemno, znowu].map(Math.round).join(' → '));
+
+    // Telefon zwolnił pamięć grafiki, np. po długim czasie w tle.
+    const utrata = await s.evaluateHandle(() => (document.getElementById('plotno').getContext('webgl2') ?? document.getElementById('plotno').getContext('webgl')).getExtension('WEBGL_lose_context'));
+    await utrata.evaluate(u => u.loseContext());
+    await s.waitForSelector('#postep.blad', {timeout: 10000});
+    sprawdz('utrata grafiki: jest wyjaśnienie, a lista działa', /pamięć grafiki/.test(await s.textContent('#postep-opis')) && await s.isVisible('#lista'));
+    await utrata.evaluate(u => u.restoreContext());
+    await s.waitForSelector('#postep', {state: 'hidden', timeout: 20000});
+    await spokoj(s);
+    sprawdz('utrata grafiki: auto wraca', Math.abs(await jasnosc() - znowu) < 6, `${Math.round(await jasnosc())} zamiast ${Math.round(znowu)}`);
+    await s.click('#lista [data-czesc="kolo"]');
+    await spokoj(s);
+    sprawdz('utrata grafiki: części znów się wskazują', (await stan(s)).czesc === 'kolo');
+    await k.close();
+  }
+
   // 6. Bez 3D zostaje lista i karty.
   {
     const {s, k} = await otworz(b, srv.adres, {bez3D: true});
     await s.waitForSelector('#postep.blad', {timeout: 30000});
-    sprawdz('bez 3D: jest wyjaśnienie', /Lista części działa/.test(await s.textContent('#postep-opis')));
+    sprawdz('bez 3D: jest wyjaśnienie', /działają bez niego/.test(await s.textContent('#postep-opis')));
     await s.click('#lista [data-czesc="plyn_hamulcowy"]');
     sprawdz('bez 3D: karta się otwiera', await naglowek(s) === 'Płyn hamulcowy');
     await s.click('#wroc');
@@ -206,88 +262,77 @@ async function drobne(b, srv) {
   sprawdz('w app/ są tylko pliki, które Claude poda', !obcyTyp.length, obcyTyp.join(', '));
 }
 
-// Pozostałe rozmiary i ciemny motyw.
+// Każdy rodzaj ekranu w pozostałych rozmiarach i w ciemnym motywie.
 async function rozmiary(b, srv) {
   for (const [w, h, motyw] of [[360, 640, 'light'], [390, 844, 'dark'], [700, 900, 'light'], [844, 390, 'dark'], [1440, 900, 'dark']]) {
-    const {s, k, bledy} = await otworz(b, srv.adres, {w, h, motyw});
-    await uklad(s, `${w}×${h} ${motyw}`);
+    const {s, k, bledy} = await otworz(b, srv.adres, {w, h, motyw, claude: {baza: przyklad()}}), nazwa = `${w}×${h} ${motyw}`;
+    await uklad(s, nazwa);
     await s.click('#lista [data-czesc="bagnet_skrzyni"]');
     await spokoj(s);
-    await uklad(s, `${w}×${h} ${motyw}, karta`);
+    await uklad(s, `${nazwa}, karta części`);
     await s.click('#widoki [data-widok=spod]');
     await s.click('#rentgen');
     await spokoj(s);
-    await uklad(s, `${w}×${h} ${motyw}, spód`);
-    sprawdz(`${w}×${h} ${motyw}: konsola bez błędów`, !bledy.length, bledy.slice(0, 3).join(' | '));
+    await uklad(s, `${nazwa}, spód`);
+    sprawdz(`${nazwa}: konsola bez błędów`, !bledy.length, bledy.slice(0, 3).join(' | '));
+    await k.close();
+  }
+  for (const [w, h, motyw] of [[360, 640, 'dark'], [390, 844, 'light'], [844, 390, 'light'], [1440, 900, 'light'], [1440, 900, 'dark']]) {
+    const {s, k} = await otworz(b, srv.adres, {w, h, motyw, bez3D: true, claude: {baza: przyklad()}}), nazwa = `${w}×${h} ${motyw}`;
+    const krok = async (opis, ...cele) => { for (const c of cele) await s.click(c); await uklad(s, `${nazwa}, ${opis}`); };
+    await s.waitForSelector('#teraz .zadania');
+    await krok('uwaga', '#teraz [data-uwaga]');
+    await krok('zadania', '[data-zakladka=zadania]');
+    await krok('karta zadania', '#zadania [data-zadanie=olej]');
+    await krok('zrobione', '#karta .akcje .glowny');
+    await krok('po zapisie', '#karta form .glowny');
+    await krok('przewodnik', '#zadania [data-zadanie=kontrola]', '#karta .akcje .glowny');
+    await krok('pisanie uwagi', '#karta .akcje .drugi');
+    await krok('historia', '[data-zakladka=historia]');
+    await krok('wpis', '[data-wpis=k1]');
+    await krok('dane auta', '[data-zakladka=auto]', '[data-zakladka=auto]', '[data-k=dane]');
+    await krok('wyposażenie', '[data-k=zmien-3]');
     await k.close();
   }
 }
 
-// Zapis przebiegu i plik do kalendarza, z udawaną bazą. Dwa okna to telefon i komputer.
-async function zapis(b, srv) {
-  const {s, k, bledy} = await otworz(b, srv.adres, {bez3D: true});
-  const tekst = c => s.textContent(c), baza = () => s.evaluate(() => window.udawany.czytaj());
-  const wpisz = async (km, okno = s) => { await okno.fill('#km', km); await okno.click('#przebieg-form .glowny'); };
-  await s.waitForFunction(() => !document.querySelector('#przebieg .drugi').disabled);
-  sprawdz('przebieg: na początku pusto i nic nie zapisało się samo', /jeszcze nie wpisano/.test(await tekst('#przebieg strong')) && !Object.keys(await baza()).length);
-
-  await s.click('#przebieg .wiersz .drugi');
-  sprawdz('przebieg: kursor od razu w polu', await s.evaluate(() => document.activeElement.id) === 'km');
-  await wpisz('');
-  sprawdz('przebieg: puste pole nie zapisuje', /Wpisz liczbę/.test(await tekst('#przebieg-stan')) && !Object.keys(await baza()).length);
-  await wpisz('187.400');
-  await s.waitForSelector('#przebieg-form', {state: 'hidden'});
-  sprawdz('przebieg: zapisany i pokazany', /187\u00a0400 km/.test(await tekst('#przebieg strong')) && await tekst('#przebieg-stan') === 'Zapisano.');
-  const [klucz, d] = Object.entries(await baza())[0];
-  sprawdz('przebieg: jeden dokument z kilometrami i dniem', /^odometer\/\w+$/.test(klucz) && d.km === 187400 && /^\d{4}-\d\d-\d\d$/.test(d.dzien), JSON.stringify([klucz, d]));
-
-  // drugie okno: te same dane, a wpisywany tekst nie znika
-  const {s: s2} = await otworz(b, srv.adres, {bez3D: true, kontekst: k});
-  await s2.waitForFunction(() => /187/.test(document.querySelector('#przebieg strong').textContent));
-  await s.click('#przebieg .wiersz .drugi');
-  await s.fill('#km', '1879');
-  await s2.click('#przebieg .wiersz .drugi');
-  await wpisz('187650', s2);
-  await s.waitForFunction(() => /187\u00a0650/.test(document.querySelector('#przebieg strong').textContent));
-  sprawdz('dwa okna: nowy przebieg przychodzi sam, wpisywany tekst zostaje', await s.inputValue('#km') === '1879' && await s.isVisible('#przebieg-form'));
-
-  await wpisz('18765');
-  sprawdz('przebieg: mniejszy niż ostatnio wymaga potwierdzenia', /To mniej niż ostatnio/.test(await tekst('#przebieg-stan')) && Object.keys(await baza()).length === 2);
-
-  // odmowa zapisu: tekst zostaje, a ponowienie nie robi drugiego wpisu
-  await s.evaluate(() => { window.udawany.tryb = 'odmowa'; });
-  await wpisz('187700');
-  await s.waitForFunction(() => /nie pozwolił/.test(document.querySelector('#przebieg-stan').textContent));
-  sprawdz('odmowa: tekst zostaje w polu', await s.inputValue('#km') === '187700' && Object.keys(await baza()).length === 2);
-  await s.evaluate(() => { window.udawany.tryb = 'normalnie'; });
-  await s.click('#przebieg-form .glowny');
-  await s.waitForSelector('#przebieg-form', {state: 'hidden'});
-  sprawdz('odmowa: ponowienie zapisuje jeden wpis', Object.keys(await baza()).length === 3);
-
-  await s.click('#proba .glowny');
-  await s.waitForFunction(() => /ma się odezwać/.test(document.querySelector('#proba-stan').textContent));
-  const plik = await s.evaluate(() => window.udawany.zapisane[0]);
-  const start = plik.data.match(/DTSTART:(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)00Z/).slice(1).map(Number), za = (Date.UTC(start[0], start[1] - 1, ...start.slice(2)) - Date.now()) / 60000;
-  sprawdz('przypomnienie: plik .ics z alarmem za 10 minut', plik.filename === 'jeep-proba.ics' && za > 9 && za <= 11 && plik.data.includes('BEGIN:VALARM'), `${za} min`);
-  await s.evaluate(() => { window.udawany.pliki = 'declined'; });
-  await s.click('#proba .glowny');
-  await s.waitForFunction(() => /nie został zapisany/.test(document.querySelector('#proba-stan').textContent));
-  { const inne = bledy.filter(t => !/WebGL/.test(t)); sprawdz('zapis: konsola bez błędów', !inne.length, inne.slice(0, 3).join(' | ')); }
+// Numery z „Teraz” stoją na aucie przy swoich częściach i otwierają to samo zadanie.
+async function numery(b, srv) {
+  const {s, k, bledy} = await otworz(b, srv.adres, {skala: .5, claude: {baza: przyklad()}});
+  const pinezki = () => s.evaluate(() => {
+    const p = document.getElementById('scena').getBoundingClientRect(), zajete = ['przybory', 'widoki', 'tytul'].map(id => document.getElementById(id).getBoundingClientRect());
+    return [...document.querySelectorAll('#numery .widac')].map(e => [e, e.getBoundingClientRect()])
+      .map(([e, r]) => ({nr: e.textContent.trim(), x: r.x + r.width / 2 - p.x, y: r.y + r.height / 2 - p.y, pod: r.left < p.left || r.right > p.right || r.top < p.top || r.bottom > p.bottom || zajete.some(z => r.right > z.left && r.left < z.right && r.bottom > z.top && r.top < z.bottom)}));
+  });
+  const lista = await s.locator('#teraz .zadania button').evaluateAll(l => l.map(e => e.querySelector('span').firstChild.data));
+  for (const widok of ['nadwozie', 'silnik', 'spod']) {
+    await s.click(`#widoki [data-widok=${widok}]`);
+    await spokoj(s);
+    const p = await pinezki();
+    sprawdz(`numery, ${widok}: nie nachodzą na siebie ani na przyciski`, !p.some((x, i) => x.pod || p.slice(i + 1).some(y => Math.hypot(x.x - y.x, x.y - y.y) < 24)), JSON.stringify(p));
+    sprawdz(`numery, ${widok}: jest ${widok === 'nadwozie' ? 'komplet' : 'to, co widać w tym widoku'}`, widok === 'nadwozie' ? p.length === 3 : p.length < 3, JSON.stringify(p));
+    for (const n of p) {
+      await dotknij(s, n.x, n.y);
+      const nazwa = await naglowek(s), ma = lista[n.nr - 1].replace(/\u00a0/g, ' ');
+      sprawdz(`numery, ${widok}: ${n.nr} otwiera „${ma}”`, nazwa === ma, nazwa);
+      if (await s.isVisible('#wroc')) await s.click('#wroc');
+      await s.click(`#widoki [data-widok=${widok}]`);
+      await spokoj(s);
+    }
+  }
+  sprawdz('numery: konsola bez błędów', !bledy.length, bledy.slice(0, 3).join(' | '));
   await k.close();
-
-  for (const [claude, wzor] of [[{tryb: 'brak'}, /tylko na stronie otwartej w Claude/], [null, /tylko na stronie otwartej w Claude/], [{tryb: 'milczy'}, /Zapis nie odpowiada/]]) {
-    const {s, k} = await otworz(b, srv.adres, {bez3D: true, claude});
-    await s.waitForFunction(w => new RegExp(w).test(document.querySelector('#przebieg-stan').textContent), wzor.source, {timeout: 15000});
-    sprawdz(`bez zapisu (${claude?.tryb ?? 'poza Claude'}): strona to mówi i nie daje wpisać`, await s.isDisabled('#przebieg .wiersz .drugi'));
-    await k.close();
-  }
 }
+
+const ekrany = require('./ekrany.cjs')({sprawdz, stan});
+const kolejno = (...lista) => async (b, srv) => { for (const f of lista) await f(b, srv); };
+const ekrany_a = kolejno(ekrany.start, ekrany.przebieg), ekrany_b = ekrany.zrobione, ekrany_c = kolejno(ekrany.dwaokna, ekrany.historia), ekrany_d = kolejno(ekrany.bezzapisu, ekrany.nawigacja);
 
 const CZESCI = {
   telefon: (b, srv) => karty(b, srv, 'telefon', 0), telefon2: (b, srv) => karty(b, srv, 'telefon', 1),
   laptop: (b, srv) => karty(b, srv, 'laptop', 0), laptop2: (b, srv) => karty(b, srv, 'laptop', 1),
-  przeglad: async (b, srv) => { await przeglad(b, srv, 'telefon'); await przeglad(b, srv, 'laptop'); },
-  drobne, rozmiary, zapis,
+  przeglad: async (b, srv) => { await przeglad(b, srv, 'telefon', {}); await przeglad(b, srv, 'laptop', {baza: przyklad()}); await numery(b, srv); },
+  drobne, rozmiary, ekrany_a, ekrany_b, ekrany_c, ekrany_d, przewodnik: ekrany.przewodnik,
 };
 
 async function jedna(nazwa) {

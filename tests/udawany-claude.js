@@ -1,4 +1,4 @@
-// Udaje w testach window.claude: bazę i zapis plików. Baza leży w localStorage, więc dwa okna
+// Udaje w testach window.claude: bazę, zapis plików, zdjęcia i podmianę strony na nową wersję. Baza leży w localStorage, więc dwa okna
 // tej samej przeglądarki widzą te same dane, tak jak telefon i komputer na prawdziwej stronie.
 // Tryby: normalnie, brak (tu nie ma bazy), milczy (nikt nie odpowiada), odmowa (zapis odrzucony).
 module.exports = function udawanyClaude({tryb = 'normalnie', baza = {}, pliki = 'zapisuje'} = {}) {
@@ -9,7 +9,7 @@ module.exports = function udawanyClaude({tryb = 'normalnie', baza = {}, pliki = 
   const powiadom = () => sluchacze.forEach(f => f());
   kanal.onmessage = powiadom;
   const zmien = f => { const b = czytaj(); f(b); localStorage.setItem(KLUCZ, JSON.stringify(b)); powiadom(); kanal.postMessage(1); };
-  const ster = window.udawany = {tryb, pliki, zapisane: [], zapisow: 0, czytaj, zmien};
+  const ster = window.udawany = {tryb, pliki, zapisane: [], wyslane: [], usuniete: [], zapisow: 0, czytaj, zmien};
   const zamroz = o => { if (o && typeof o === 'object') { Object.values(o).forEach(zamroz); Object.freeze(o); } return o; };
   const wycinek = (sciezka, tresc) => zamroz({
     id: sciezka.split('/').at(-1), exists: tresc !== undefined, data: () => tresc && zamroz(structuredClone(tresc)),
@@ -53,5 +53,21 @@ module.exports = function udawanyClaude({tryb = 'normalnie', baza = {}, pliki = 
     ster.zapisane.push({filename, data: typeof data === 'string' ? data : await new Response(data).text()});
     return {status: 'saved'};
   }};
-  window.claude = Object.freeze({use: async nazwa => ster.tryb === 'brak' ? null : {db: Object.freeze({doc, collection}), downloads: Object.freeze(downloads)}[nazwa] ?? null});
+  const assets = {
+    upload: async plik => {
+      if (ster.tryb === 'odmowa') throw {code: 'invalid_argument', message: 'upload refused'};
+      const obraz = await createImageBitmap(plik), id = `zdj${Math.random().toString(36).slice(2, 10)}`;
+      ster.wyslane.push({id, typ: plik.type, bajty: plik.size, szer: obraz.width, wys: obraz.height});
+      return {id, url: `/_blob/${id}`, sizeBytes: plik.size, contentType: plik.type};
+    },
+    delete: async id => { ster.usuniete.push(id); },
+  };
+  // Nowa wersja strony: Claude pyta o stan, wczytuje stronę od nowa i oddaje go po starcie.
+  const HOT = 'udawany-stan';
+  let migawka = () => ({});
+  const hot = {snapshot: f => { migawka = f; }, ready: f => { const d = sessionStorage.getItem(HOT); sessionStorage.removeItem(HOT); f(d ? JSON.parse(d) : {}); }};
+  ster.nowaWersja = () => { sessionStorage.setItem(HOT, JSON.stringify(migawka())); location.reload(); };
+  const uslugi = {db: {doc, collection}, downloads, assets};
+  for (const u of Object.values(uslugi)) Object.freeze(u);
+  window.claude = Object.freeze({hot: Object.freeze(hot), use: async nazwa => ster.tryb === 'brak' ? null : uslugi[nazwa] ?? null});
 };

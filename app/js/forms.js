@@ -160,14 +160,18 @@ export function kartaPrzewodnika(app, k) {
     ktory = dalej >= 0 ? dalej : punkty.findIndex(p => !wpis.punkty[p.id]);
     if (ktory < 0) ktory = punkty.length;
   };
-  // Drugie urządzenie mogło w międzyczasie przejść dalej. Bierzemy jego punkty, a własne odpowiedzi mają pierwszeństwo.
+  // Drugie urządzenie mogło w międzyczasie przejść dalej albo poprawić punkt. Odpowiedź stąd ma pierwszeństwo,
+  // dopóki nie pokaże jej baza. Potem liczy się baza, inaczej stare „w porządku” skasowałoby nową uwagę.
+  const stad = new Set(), uwagaDo = (w, p) => (w.uwagi ?? []).filter(u => u.punkt === p).map(u => `${u.tekst}|${u.zdjecie ?? ''}`).join();
   function polacz() {
     const tam = magazyn.stan.wpisy.find(w => w.id === wpis.id);
-    if (!tam?.wTrakcie || tam.zaczeto !== wpis.zaczeto) return false;
-    const nowe = Object.keys(tam.punkty ?? {}).filter(p => !wpis.punkty[p]);
+    if (!tam?.wTrakcie || tam.zaczeto !== wpis.zaczeto) return [];
+    const inne = Object.keys(tam.punkty ?? {}).filter(p => tam.punkty[p] !== wpis.punkty[p] || uwagaDo(tam, p) !== uwagaDo(wpis, p));
+    for (const p of stad) if (tam.punkty?.[p] && !inne.includes(p)) stad.delete(p);
+    const nowe = inne.filter(p => !stad.has(p));
     for (const p of nowe) wpis.punkty[p] = tam.punkty[p];
     wpis.uwagi = wpis.uwagi.filter(u => !nowe.includes(u.punkt)).concat((tam.uwagi ?? []).filter(u => nowe.includes(u.punkt)));
-    return nowe.length > 0;
+    return nowe;
   }
   ktory = punkty.findIndex(p => p.id === k.punkt);             // nowa wersja strony wraca do tego samego punktu
   if (ktory < 0) { ktory = null; nastepny(); }
@@ -183,6 +187,7 @@ export function kartaPrzewodnika(app, k) {
     const p = punkty[ktory], tam = magazyn.stan.wpisy.find(w => w.id === wpis.id);
     if (tam && !tam.wTrakcie) { app.powiadom('Ten przegląd jest już zapisany na drugim urządzeniu.'); return app.wroc(k, z.id); }
     k.pisze = false;
+    stad.add(p.id);
     wpis.punkty[p.id] = wynik;
     if (wynik !== 'pominiete') wpis.uwagi = wpis.uwagi.filter(x => x.punkt !== p.id).concat(u ?? []);
     polacz();
@@ -221,7 +226,7 @@ export function kartaPrzewodnika(app, k) {
     if (k.pisze) cosNieGra();
     function cosNieGra() {
       k.pisze = true;
-      const opis = el('textarea', {id: 'uwaga-tekst', name: 'uwaga-tekst', rows: 3, maxlength: 600}), zdjecie = poleZdjec(app, 'uwaga-zdjecie', 1);
+      const opis = el('textarea', {id: 'uwaga-tekst', name: 'uwaga-tekst', rows: 2, maxlength: 600}), zdjecie = poleZdjec(app, 'uwaga-zdjecie', 1);
       const dalej = el('button', {type: 'submit', class: 'glowny'}, 'Zapisz uwagę');
       const form = el('form', {onsubmit: async e => {
         e.preventDefault();
@@ -237,12 +242,13 @@ export function kartaPrzewodnika(app, k) {
       opis.focus();
     }
   }
+  const podsumowanie = () => {
+    const z = w => punkty.filter(p => wpis.punkty[p.id] === w), pominiete = z('pominiete');
+    return el('p', {id: 'podsumowanie'}, `W porządku: ${z('ok').length}. Coś nie gra: ${z('uwaga').length}.${pominiete.length ? ` Pominięte: ${pominiete.map(p => p.nazwa.toLowerCase()).join(', ')}.` : ''}`);
+  };
   function koniec() {
-    const ile = w => punkty.filter(p => wpis.punkty[p.id] === w).length;
     const km = poleKm('koniec-km'), zapisz = el('button', {type: 'submit', class: 'glowny'}, 'Zapisz przegląd');
-    const pominiete = punkty.filter(p => wpis.punkty[p.id] === 'pominiete');
-    podmien(k.el, powrot(app), postep(), el('h2', {tabindex: '-1'}, 'To już wszystko'),
-      el('p', {}, `W porządku: ${ile('ok')}. Coś nie gra: ${ile('uwaga')}.${pominiete.length ? ` Pominięte: ${pominiete.map(p => p.nazwa.toLowerCase()).join(', ')}.` : ''}`),
+    podmien(k.el, powrot(app), postep(), el('h2', {tabindex: '-1'}, 'To już wszystko'), podsumowanie(),
       el('form', {novalidate: '', onsubmit: async e => {
         e.preventDefault();
         const licznik = czytajKm(km.value), dzis = app.dzis(), spor = licznik && sprzecznosc(magazyn.stan, dzis, licznik);
@@ -258,8 +264,16 @@ export function kartaPrzewodnika(app, k) {
         } catch (blad) { komunikat.textContent = opisBledu(blad); zapisz.disabled = false; }
       }}, pole('Co pokazuje licznik? Od tego zależą terminy.', km, 'km'), el('div', {class: 'akcje'}, zapisz)), komunikat);
   }
+  // Dalej idziemy tylko wtedy, gdy drugie urządzenie odpowiedziało na ten sam punkt. Inaczej zmienia się sam pasek z numerami.
+  function odswiez() {
+    const nowe = k.pisze ? [] : polacz();
+    if (!nowe.length) return;
+    if (nowe.includes(punkty[ktory]?.id)) { nastepny(); return rysuj(true); }
+    k.el.querySelector('.postep').replaceWith(postep());
+    k.el.querySelector('#podsumowanie')?.replaceWith(podsumowanie());
+  }
   rysuj();
-  return {tytul: z.nazwa, odswiez: () => { if (!k.pisze && polacz()) { nastepny(); rysuj(true); } }, naAucie: () => punkty[ktory]?.czesc ?? null};
+  return {tytul: z.nazwa, odswiez, naAucie: () => punkty[ktory]?.czesc ?? null};
 }
 const WYNIK = {ok: ['✓', 'w porządku'], uwaga: ['!', 'coś nie gra'], pominiete: ['–', 'pominięte']};
 

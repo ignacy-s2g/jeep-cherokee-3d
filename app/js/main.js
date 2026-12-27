@@ -360,7 +360,8 @@ try {
 
 /* ---------- po pojawieniu się nowej wersji wraca otwarta karta z wpisanym tekstem ---------- */
 
-const pola = () => [...$('karta').querySelectorAll('input:not([type=file]), textarea, select')].filter(p => p.type !== 'radio' || p.checked).map(p => [p.type === 'radio' ? `input[name="${p.name}"][value="${p.value}"]` : `#${p.id}`, p.value]);
+// Numeru VIN nie przenosimy: strona obiecuje, że go nie zapisuje.
+const pola = () => [...$('karta').querySelectorAll('input:not([type=file], #vin), textarea, select')].filter(p => p.type !== 'radio' || p.checked).map(p => [p.type === 'radio' ? `input[name="${p.name}"][value="${p.value}"]` : `#${p.id}`, p.value]);
 const migawka = () => ({
   widok, rentgen, zakladka, pola: pola(), km: przebieg.wpisywane(),
   stosy: Object.fromEntries(Object.entries(zakladki).map(([n, z]) => [n, z.stos.map(({el: _, widok: __, obiekt, skad, ...k}) => k)])),
