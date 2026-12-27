@@ -159,7 +159,7 @@ function kontur() {
 
 /* ---------- scena ---------- */
 
-export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naPostep, naPlynnosc, naUtrate}) {
+export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naPostep, naUtrate}) {
   const renderer = new T.WebGLRenderer({canvas, antialias: true, stencil: true, powerPreference: 'high-performance'});
   renderer.toneMapping = T.NeutralToneMapping;
   const scena = new T.Scene();
@@ -414,7 +414,6 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     probki.sort((a, b) => a - b);
     const typowa = probki[22];
     probki = [];
-    naPlynnosc(Math.round(1000 / typowa));
     if (proba === 'koniec') return;
     if (proba) {                                              // nic to nie dało, więc wraca pełna ostrość
       if (typowa > proba.typowa * .85) ustawGestosc(proba.gestosc);

@@ -194,11 +194,71 @@ async function rozmiary(b, srv) {
   }
 }
 
+// Zapis przebiegu i plik do kalendarza, z udawaną bazą. Dwa okna to telefon i komputer.
+async function zapis(b, srv) {
+  const {s, k, bledy} = await otworz(b, srv.adres, {bez3D: true});
+  const tekst = c => s.textContent(c), baza = () => s.evaluate(() => window.udawany.czytaj());
+  const wpisz = async (km, okno = s) => { await okno.fill('#km', km); await okno.click('#przebieg-form .glowny'); };
+  await s.waitForFunction(() => !document.querySelector('#przebieg .drugi').disabled);
+  sprawdz('przebieg: na początku pusto i nic nie zapisało się samo', /jeszcze nie wpisano/.test(await tekst('#przebieg strong')) && !Object.keys(await baza()).length);
+
+  await s.click('#przebieg .wiersz .drugi');
+  sprawdz('przebieg: kursor od razu w polu', await s.evaluate(() => document.activeElement.id) === 'km');
+  await wpisz('');
+  sprawdz('przebieg: puste pole nie zapisuje', /Wpisz liczbę/.test(await tekst('#przebieg-stan')) && !Object.keys(await baza()).length);
+  await wpisz('187.400');
+  await s.waitForSelector('#przebieg-form', {state: 'hidden'});
+  sprawdz('przebieg: zapisany i pokazany', /187\u00a0400 km/.test(await tekst('#przebieg strong')) && await tekst('#przebieg-stan') === 'Zapisano.');
+  const [klucz, d] = Object.entries(await baza())[0];
+  sprawdz('przebieg: jeden dokument z kilometrami i dniem', /^odometer\/\w+$/.test(klucz) && d.km === 187400 && /^\d{4}-\d\d-\d\d$/.test(d.dzien), JSON.stringify([klucz, d]));
+
+  // drugie okno: te same dane, a wpisywany tekst nie znika
+  const {s: s2} = await otworz(b, srv.adres, {bez3D: true, kontekst: k});
+  await s2.waitForFunction(() => /187/.test(document.querySelector('#przebieg strong').textContent));
+  await s.click('#przebieg .wiersz .drugi');
+  await s.fill('#km', '1879');
+  await s2.click('#przebieg .wiersz .drugi');
+  await wpisz('187650', s2);
+  await s.waitForFunction(() => /187\u00a0650/.test(document.querySelector('#przebieg strong').textContent));
+  sprawdz('dwa okna: nowy przebieg przychodzi sam, wpisywany tekst zostaje', await s.inputValue('#km') === '1879' && await s.isVisible('#przebieg-form'));
+
+  await wpisz('18765');
+  sprawdz('przebieg: mniejszy niż ostatnio wymaga potwierdzenia', /To mniej niż ostatnio/.test(await tekst('#przebieg-stan')) && Object.keys(await baza()).length === 2);
+
+  // odmowa zapisu: tekst zostaje, a ponowienie nie robi drugiego wpisu
+  await s.evaluate(() => { window.udawany.tryb = 'odmowa'; });
+  await wpisz('187700');
+  await s.waitForFunction(() => /nie pozwolił/.test(document.querySelector('#przebieg-stan').textContent));
+  sprawdz('odmowa: tekst zostaje w polu', await s.inputValue('#km') === '187700' && Object.keys(await baza()).length === 2);
+  await s.evaluate(() => { window.udawany.tryb = 'normalnie'; });
+  await s.click('#przebieg-form .glowny');
+  await s.waitForSelector('#przebieg-form', {state: 'hidden'});
+  sprawdz('odmowa: ponowienie zapisuje jeden wpis', Object.keys(await baza()).length === 3);
+
+  await s.click('#proba .glowny');
+  await s.waitForFunction(() => /ma się odezwać/.test(document.querySelector('#proba-stan').textContent));
+  const plik = await s.evaluate(() => window.udawany.zapisane[0]);
+  const start = plik.data.match(/DTSTART:(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)00Z/).slice(1).map(Number), za = (Date.UTC(start[0], start[1] - 1, ...start.slice(2)) - Date.now()) / 60000;
+  sprawdz('przypomnienie: plik .ics z alarmem za 10 minut', plik.filename === 'jeep-proba.ics' && za > 9 && za <= 11 && plik.data.includes('BEGIN:VALARM'), `${za} min`);
+  await s.evaluate(() => { window.udawany.pliki = 'declined'; });
+  await s.click('#proba .glowny');
+  await s.waitForFunction(() => /nie został zapisany/.test(document.querySelector('#proba-stan').textContent));
+  { const inne = bledy.filter(t => !/WebGL/.test(t)); sprawdz('zapis: konsola bez błędów', !inne.length, inne.slice(0, 3).join(' | ')); }
+  await k.close();
+
+  for (const [claude, wzor] of [[{tryb: 'brak'}, /tylko na stronie otwartej w Claude/], [null, /tylko na stronie otwartej w Claude/], [{tryb: 'milczy'}, /Zapis nie odpowiada/]]) {
+    const {s, k} = await otworz(b, srv.adres, {bez3D: true, claude});
+    await s.waitForFunction(w => new RegExp(w).test(document.querySelector('#przebieg-stan').textContent), wzor.source, {timeout: 15000});
+    sprawdz(`bez zapisu (${claude?.tryb ?? 'poza Claude'}): strona to mówi i nie daje wpisać`, await s.isDisabled('#przebieg .wiersz .drugi'));
+    await k.close();
+  }
+}
+
 const CZESCI = {
   telefon: (b, srv) => karty(b, srv, 'telefon', 0), telefon2: (b, srv) => karty(b, srv, 'telefon', 1),
   laptop: (b, srv) => karty(b, srv, 'laptop', 0), laptop2: (b, srv) => karty(b, srv, 'laptop', 1),
   przeglad: async (b, srv) => { await przeglad(b, srv, 'telefon'); await przeglad(b, srv, 'laptop'); },
-  drobne, rozmiary,
+  drobne, rozmiary, zapis,
 };
 
 async function jedna(nazwa) {

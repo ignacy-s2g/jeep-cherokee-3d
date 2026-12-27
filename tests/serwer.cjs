@@ -1,6 +1,7 @@
 // Mały serwer plików z katalogu app/ i przeglądarka do testów strony.
 const http = require('http'), fs = require('fs'), path = require('path');
 const {chromium} = require('playwright');
+const udawanyClaude = require('./udawany-claude.js');
 
 const APP = path.resolve(__dirname, '..', 'app');
 const TYPY = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.woff2': 'font/woff2'};
@@ -32,7 +33,7 @@ async function przegladarka({adres, obce} = {}) {
   return b;
 }
 
-async function otworz(b, adres, {w = 390, h = 844, motyw = 'light', dotyk = w < 900, spokojnie = true, skala = 1, bez3D = false, kontekst} = {}) {
+async function otworz(b, adres, {w = 390, h = 844, motyw = 'light', dotyk = w < 900, spokojnie = true, skala = 1, bez3D = false, kontekst, claude = {}} = {}) {
   const k = kontekst ?? await b.newContext({
     viewport: {width: w, height: h}, deviceScaleFactor: skala, hasTouch: dotyk, isMobile: dotyk,
     colorScheme: motyw, reducedMotion: spokojnie ? 'reduce' : 'no-preference', locale: 'pl-PL',
@@ -41,6 +42,7 @@ async function otworz(b, adres, {w = 390, h = 844, motyw = 'light', dotyk = w < 
   s.on('console', m => { if (m.type() === 'error') bledy.push(m.text()); });
   s.on('pageerror', e => bledy.push(e.message));
   s.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) bledy.push(`${r.status()} ${r.url()}`); });
+  if (claude) await s.addInitScript(udawanyClaude, claude);
   if (bez3D) await s.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await s.goto(adres);
   if (!bez3D) {

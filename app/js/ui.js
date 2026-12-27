@@ -15,7 +15,7 @@ export const LAKIERY = [
 ];
 
 // Tekst zawsze trafia do strony jako tekst, nigdy jako HTML.
-function el(znacznik, cechy = {}, ...dzieci) {
+export function el(znacznik, cechy = {}, ...dzieci) {
   const e = document.createElement(znacznik);
   for (const [k, w] of Object.entries(cechy)) {
     if (k.startsWith('on')) e.addEventListener(k.slice(2), w);
@@ -58,15 +58,6 @@ export function rysujListe(cel, dane, naWybor) {
         el('li', {}, el('button', {type: 'button', 'data-czesc': c.id, onclick: () => naWybor(c.id)},
           el('span', {}, c.nazwa), el('small', {}, c.skrot)))))
     )),
-    el('section', {id: 'proba'},
-      el('h2', {}, 'Oceń tę próbę'),
-      el('p', {}, 'Zanim powstanie reszta, trzeba wiedzieć, czy model jest dobry. Odpisz w rozmowie:'),
-      el('ul', {},
-        el('li', {}, 'Czy od razu widać, że to Cherokee?'),
-        el('li', {}, 'Czy auto obraca się płynnie?'),
-        el('li', {}, 'Czy trafiasz w część, której chcesz dotknąć?')),
-      el('p', {id: 'plynnosc'}, 'Obróć auto, a pokażę tu zmierzoną płynność.'),
-      el('p', {class: 'nasze'}, 'Tryb niskiego zużycia energii ogranicza iPhone’a do 30 klatek na sekundę.')),
   );
 }
 
@@ -74,7 +65,7 @@ export function rysujListe(cel, dane, naWybor) {
 export function ulozListe(cel, widok) {
   const zewnatrz = cel.querySelector('[data-grupa=zewnatrz]'), pierwsza = cel.querySelector('[data-grupa=sprawdzasz]');
   if (widok === 'nadwozie') cel.prepend(zewnatrz);
-  else if (cel.firstElementChild === zewnatrz) cel.querySelector('#proba').before(zewnatrz);
+  else if (cel.firstElementChild === zewnatrz) cel.append(zewnatrz);
   return cel.firstElementChild === pierwsza ? 'silnik' : 'nadwozie';
 }
 

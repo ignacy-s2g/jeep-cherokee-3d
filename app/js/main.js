@@ -1,5 +1,7 @@
 // Start strony: najpierw lista, potem 3D, żeby opisy były dostępne od razu.
 import {LAKIERY, rysujListe, ulozListe, rysujKarte, rysujLakiery} from './ui.js';
+import {stworzMagazyn} from './store.js';
+import {panelPrzebiegu, probaPrzypomnienia} from './tasks.js';
 
 const $ = id => document.getElementById(id);
 const KLUCZ = 'jeep.wyglad';
@@ -39,7 +41,7 @@ function pokazCzesc(id, obiekt, zListy) {
   if (!(widok === 'przeswietlenie' && c.widok === 'silnik')) widok = c.widok;
   zaznaczWidok();
   rysujKarte($('karta'), c, () => pokazListe(true));
-  $('lista').hidden = true;
+  $('glowna').hidden = true;
   $('karta').hidden = false;
   $('panel').scrollTop = 0;
   zamknijKolory();
@@ -52,7 +54,7 @@ function pokazListe(oddajFokus) {
   czesc = null;
   zaznaczWidok();
   $('karta').hidden = true;
-  $('lista').hidden = false;
+  $('glowna').hidden = false;
   const b = id && $('lista').querySelector(`[data-czesc="${id}"]`);
   if (uloz()) b?.scrollIntoView({block: 'center'}); else $('panel').scrollTop = przewiniecie;
   if (oddajFokus) b?.focus({preventScroll: true});
@@ -79,6 +81,17 @@ addEventListener('keydown', e => {
   if (!$('kolory').hidden) { zamknijKolory(); $('lakier').focus(); }
   else if (czesc) pokazListe(true);
 });
+
+/* ---------- zapis ---------- */
+
+let odswiezPrzebieg = () => {};
+const magazyn = stworzMagazyn({naZmiane: stan => odswiezPrzebieg(stan)});
+{
+  const przebieg = panelPrzebiegu(magazyn);
+  odswiezPrzebieg = przebieg.odswiez;
+  $('teraz').replaceChildren(przebieg.sekcja, probaPrzypomnienia());
+  magazyn.start();
+}
 
 /* ---------- lakier i grill ---------- */
 
@@ -128,7 +141,6 @@ try {
       $('postep-pasek').style.width = `${(ile * 100).toFixed(1)}%`;
       if (ile >= 1) $('postep-opis').textContent = 'Ustawiam auto w garażu';
     },
-    naPlynnosc: ile => { $('plynnosc').textContent = `Płynność na tym urządzeniu: ${ile} klatek na sekundę.`; },
     naUtrate: utrata => {
       if (utrata) blad3D('Przeglądarka zwolniła pamięć grafiki. Jeśli auto nie wróci, odśwież stronę.');
       else $('postep').hidden = true;

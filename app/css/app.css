@@ -112,13 +112,31 @@ h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;te
 #karta .nasze{color:var(--cichy);font-size:15px}
 #karta .zrodlo{margin-top:18px;color:var(--cichy);font-size:15px}
 
-#proba{margin-top:30px;padding:16px 16px 18px;background:var(--pole);border-radius:12px}
-#lista #proba h2{margin-top:0}
-#proba p{margin:4px 0 0;max-width:62ch;color:var(--tusz)}
-#proba ul{margin:8px 0 10px;padding-left:20px;list-style:disc}
-#proba li{padding:2px 0}
-#proba li+li{border:0}
-#plynnosc{font-weight:500}
+/* Przyciski: żółty robi rzecz główną, zwykły jest obok. */
+.glowny,.drugi{min-height:46px;padding:0 18px;border:0;border-radius:10px;font-weight:600}
+.glowny{background:var(--zolty);color:var(--na-zoltym)}
+.drugi{background:var(--pole)}
+.glowny:disabled,.drugi:disabled{opacity:.45;cursor:default}
+.przyciski{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.cicho{color:var(--cichy);font-size:15px}
+
+#przebieg{padding:16px 0 4px}
+#przebieg .wiersz{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#przebieg .wiersz p{margin:0;line-height:1.35}
+#przebieg strong{font:600 23px/1.2 "Barlow Semi Condensed",Barlow,Arial,sans-serif}
+#przebieg form{margin-top:12px;padding:14px 16px 16px;background:var(--pole);border-radius:12px}
+#przebieg form .drugi{background:none}
+#przebieg label{font-weight:500}
+.pole{display:flex;align-items:center;gap:10px;margin-top:6px}
+.pole input{flex:0 1 190px;min-height:50px;padding:0 14px;border:2px solid var(--cichy);border-radius:10px;background:var(--panel);font-size:22px;font-weight:600}
+[role=status]:empty{display:none}
+#przebieg-stan,#proba-stan{margin:10px 0 0;max-width:62ch;line-height:1.4}
+
+#proba{margin:14px 0 6px;padding:14px 16px 16px;background:var(--pole);border-radius:12px}
+#proba h3{margin:0 0 2px;font-size:19px;line-height:1.25}
+#proba p{margin:0 0 12px;max-width:62ch;line-height:1.4}
+#proba .cicho{margin:10px 0 0}
+#proba #proba-stan{margin:12px 0 0;font-weight:500}
 
 @media (min-width:900px),(min-width:640px) and (max-height:560px){
   #app{grid-template-columns:minmax(0,1fr) clamp(320px,31vw,440px);grid-template-rows:auto minmax(0,1fr)}
