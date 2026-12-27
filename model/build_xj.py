@@ -52,7 +52,7 @@ def bake(objs):
             seen[old] = me
 
 
-def tree(objs):
+def tree(objs, ziemia=True):
     vs, fs = [], []
     for o in objs:
         me = o.data
@@ -61,10 +61,10 @@ def tree(objs):
         k = len(vs)
         vs += [mw @ v.co for v in me.vertices]
         fs += [tuple(k + i for i in p.vertices) for p in me.polygons if p.material_index not in skip]
-    s = 6.0                                                # ziemia też zaciemnia
-    k = len(vs)
-    vs += [Vector(q) for q in ((-s, -s, 0), (s, -s, 0), (s, s + 3, 0), (-s, s + 3, 0))]
-    fs.append((k, k + 1, k + 2, k + 3))
+    if ziemia:                                             # ona też zaciemnia
+        s, k = 6.0, len(vs)
+        vs += [Vector(q) for q in ((-s, -s, 0), (s, -s, 0), (s, s + 3, 0), (-s, s + 3, 0))]
+        fs.append((k, k + 1, k + 2, k + 3))
     return BVHTree.FromPolygons(vs, fs, epsilon=0.0)
 
 
@@ -164,8 +164,13 @@ def main(path, strona, ao=True):
     if ao:
         hood = [o for o in objs if o.name.startswith('maska')]
         inbay = [o for o in objs if o.name in bay]
-        rest = [o for o in objs if o not in inbay]
+        spod = [o for o in objs if o.name in podwozie.OBJ and o.name != 'tlo']
+        rest = [o for o in objs if o not in inbay and o not in spod]
         occlusion(rest, tree(objs))
+        ham = [o for o in spod if o.name.startswith(('hamulec_', 'zwrotnica_'))]     # oglądane przez przezroczyste koło
+        bez_kol = [o for o in objs if o.name != 'zaslona' and not o.name.startswith('kolo_')]
+        occlusion(ham, tree(bez_kol, ziemia=False), dist=0.3, floor=0.35)
+        occlusion([o for o in spod if o not in ham], tree(bez_kol, ziemia=False), dist=0.4, floor=0.25)              # na podnośniku
         if inbay:
             occlusion(inbay, tree([o for o in objs if o not in hood]), dist=0.45, floor=0.22)
         print(f'cienie {time.time() - t0:.1f} s')

@@ -19,10 +19,19 @@
     <div id="metka" aria-hidden="true" hidden></div>
 
     <header>
-      <h1>Mój Jeep Cherokee</h1>
-      <button id="lakier" type="button" aria-expanded="false" aria-controls="kolory">
-        <span class="probka"></span><span>Kolor</span>
-      </button>
+      <div id="tytul">
+        <h1>Mój Jeep Cherokee</h1>
+        <p id="podpowiedz" hidden>Obróć palcem. Dotknij części, żeby ją poznać.</p>
+      </div>
+      <div id="przybory">
+        <button id="lakier" type="button" aria-expanded="false" aria-controls="kolory">
+          <span class="probka"></span><span>Kolor</span>
+        </button>
+        <button id="rentgen" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg>
+          <span>Prześwietl</span>
+        </button>
+      </div>
     </header>
 
     <div id="kolory" hidden>
@@ -36,19 +45,17 @@
       <p class="cicho">Barwy są przybliżone. Kod Twojego lakieru jest na tabliczce w komorze silnika.</p>
     </div>
 
-    <p id="podpowiedz" hidden>Obróć palcem. Dotknij części, żeby ją poznać.</p>
+    <nav id="widoki" aria-label="Widok auta">
+      <button type="button" data-widok="nadwozie" aria-pressed="true">Nadwozie</button>
+      <button type="button" data-widok="silnik" aria-pressed="false">Silnik</button>
+      <button type="button" data-widok="spod" aria-pressed="false">Spód</button>
+    </nav>
 
     <div id="postep" role="status">
       <span id="postep-opis">Wczytuję model</span>
       <i><b id="postep-pasek"></b></i>
     </div>
   </section>
-
-  <nav id="widoki" aria-label="Widok auta">
-    <button type="button" data-widok="nadwozie" aria-pressed="true">Nadwozie</button>
-    <button type="button" data-widok="silnik" aria-pressed="false">Silnik</button>
-    <button type="button" data-widok="przeswietlenie" aria-pressed="false">Prześwietlenie</button>
-  </nav>
 
   <section id="panel" aria-label="Opieka i części">
     <div id="glowna">

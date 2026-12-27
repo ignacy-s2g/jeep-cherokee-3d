@@ -6,16 +6,20 @@ const RAD = Math.PI / 180;
 const TOLERANCJA = 30;              // px: tyle obok części nadal w nią trafia
 const PRZY_KROPCE = {mouse: 10, touch: 20, pen: 12};         // px: tu kropka wygrywa z tym, co leży za nią
 const MASKA_OTWARTA = -54 * RAD;
+const PODNOSNIK = 7;                // m: o tyle opada garaż, gdy auto jedzie w górę
 
 // Odległość kamery liczy się sama, tak żeby kadr objął całe auto albo całą komorę silnika.
 const WIDOKI = {
-  nadwozie:       {cel: [0, .72, -1.24], az: 40, el: 9,  co: 'auto'},
-  silnik:         {cel: [0, .80, -.04],  az: 14, el: 50, co: 'komora'},
-  przeswietlenie: {cel: [0, .72, -1.3],  az: 56, el: 16, co: 'auto'},
+  nadwozie: {cel: [0, .72, -1.24], az: 40, el: 9,   co: 'auto'},
+  silnik:   {cel: [0, .80, -.04],  az: 14, el: 50,  co: 'komora'},
+  spod:     {cel: [0, .50, -1.24], az: 24, el: -56, co: 'auto'},
 };
+// Jak nisko i wysoko wolno zejść kamerą (kąt od pionu). Pod auto tylko wtedy, gdy stoi na podnośniku.
+const GRANICE = {spod: [60 * RAD, 176 * RAD], inne: [8 * RAD, 88.5 * RAD]};
 
-// W prześwietleniu zostają pełne tylko napęd, koła i to, co pod maską.
-const PELNE = /^(kolo_|podwozie$|silnik$|osprzet$|weze$|wiazki$)/;
+// Prześwietlenie: blacha zostaje samym zarysem, pełne są napęd, koła i to, co pod maską i pod autem.
+const PELNE = /^(kolo_|hamulec_|silnik$|osprzet$|weze$|wiazki$|zawieszenie$)/;
+const PODLOGA = /^(tlo|podloga|zaslona)$/;
 
 const css = nazwa => getComputedStyle(document.documentElement).getPropertyValue(nazwa).trim();
 const lagodnie = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -166,7 +170,9 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   const kamera = new T.PerspectiveCamera(28, 1, .1, 90);
   const slonce = new T.DirectionalLight(0xffffff, 1.6);
   slonce.position.set(3, 6, 4);
-  scena.add(slonce);
+  const lampa = new T.DirectionalLight(0xffffff, 0);          // świeci od spodu, gdy auto jest w górze
+  lampa.position.set(1.5, -6, 2.5);
+  scena.add(slonce, lampa);
   scena.environment = studio(renderer);
   const {grupa: pokoj, farby, cien} = garaz();
   scena.add(pokoj);
@@ -174,11 +180,11 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   const stery = new T.OrbitControls(kamera, canvas);
   Object.assign(stery, {
     enableDamping: true, dampingFactor: .085, rotateSpeed: .85, zoomSpeed: .9, enablePan: false,
-    minDistance: .75, maxDistance: 14, minPolarAngle: 8 * RAD, maxPolarAngle: 88.5 * RAD,
+    minDistance: .75, maxDistance: 14, minPolarAngle: GRANICE.inne[0], maxPolarAngle: GRANICE.inne[1],
   });
 
-  let szer = 1, wys = 1, zajete = {x: 0, y: 0};               // zajete: lewy dolny róg przycisku koloru
-  const stan = {widok: 'nadwozie', czesc: null, cel: null};
+  let szer = 1, wys = 1, dol = 0, zajete = {x: 0, y: 0};       // dol: wysokość paska widoków, zajete: lewy dolny róg przycisków
+  const stan = {widok: 'nadwozie', rentgen: false, czesc: null, cel: null};
   const srodowisko = {lakier: new T.Color('#1f3f86'), perla: true, grillWKolorze: false};
 
   /* --- wczytanie auta --- */
@@ -201,7 +207,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     while (w && !znane(w.name)) w = w.parent;
     const obiekt = w ? w.name : '';
     const c = czescObiektu.get(obiekt);
-    o.userData = {obiekt, blacha: !PELNE.test(obiekt) && c?.widok !== 'silnik'};
+    o.userData = {obiekt, blacha: !PELNE.test(obiekt) && !(c && c.widok !== 'nadwozie')};
     if (!wzorce.has(o.material.name)) wzorce.set(o.material.name, o.material);
     siatki.push(o);
     if (!wObiekcie.has(obiekt)) wObiekcie.set(obiekt, []);
@@ -254,12 +260,13 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   scena.add(przeswity);
 
   function ubierz() {
-    const przeswietlenie = stan.widok === 'przeswietlenie';
+    const odsloniete = stan.czesc?.odslon ?? [];              // np. koła, gdy pokazujemy hamulce
     przeswity.clear();
     for (const s of siatki) {
       const {obiekt, blacha, material} = s.userData;
       const wybrana = stan.czesc && stan.cel === obiekt;
-      s.visible = !(przeswietlenie && obiekt === 'tlo');
+      const duchem = stan.rentgen && blacha || odsloniete.some(o => obiekt.startsWith(o));
+      s.visible = !(stan.rentgen && PODLOGA.test(obiekt)) && !(stan.widok === 'spod' && obiekt === 'zaslona');
       s.renderOrder = wybrana ? 2 : 0;
       if (wybrana) {
         s.material = wyroznij(material);
@@ -270,7 +277,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
           p.renderOrder = m === przeswit ? 3 : 4;
           przeswity.add(p);
         }
-      } else s.material = przeswietlenie && blacha ? duch : material;
+      } else s.material = duchem ? duch : material;
     }
   }
 
@@ -281,21 +288,21 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     return b;
   };
   const v = new T.Vector3();
-  function punktObiektu(nazwa) {                              // środek górnej części bryły
-    const b = pudlo(nazwa), prog = mieszaj(b.max.y, b.min.y, .2), suma = new T.Vector3();
+  function punktObiektu(nazwa, odSpodu) {                     // środek tej części bryły, którą widać
+    const b = pudlo(nazwa), prog = mieszaj(b.max.y, b.min.y, odSpodu ? .8 : .2), suma = new T.Vector3();
     let ile = 0;
     for (const s of wObiekcie.get(nazwa) ?? []) {
       const p = s.geometry.attributes.position;
       for (let i = 0; i < p.count; i += 3) {
         v.fromBufferAttribute(p, i).applyMatrix4(s.matrixWorld);
-        if (v.y >= prog) { suma.add(v); ile++; }
+        if (odSpodu ? v.y <= prog : v.y >= prog) { suma.add(v); ile++; }
       }
     }
     return ile ? suma.divideScalar(ile) : b.getCenter(suma);
   }
   const punkty = new Map(), srodki = new Map(), zarysy = new Map();
   for (const c of dane.czesci) for (const [i, o] of c.obiekty.entries()) {
-    punkty.set(o, i === 0 && c.punkt ? new T.Vector3(...c.punkt) : punktObiektu(o));
+    punkty.set(o, i === 0 && c.punkt ? new T.Vector3(...c.punkt) : punktObiektu(o, c.widok === 'spod'));
     srodki.set(o, i === 0 && c.cel ? new T.Vector3(...c.cel) : pudlo(o).getCenter(new T.Vector3()));
     zarysy.set(o, wObiekcie.get(o).flatMap(s => {
       const p = s.geometry.attributes.position, krok = Math.max(1, Math.floor(p.count / 60)), w = [];
@@ -310,7 +317,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   });
 
   /* --- kamera --- */
-  let lot = null, ruchMaski = null, zmiana = null;
+  let lot = null, ruchMaski = null, ruchPodnosnika = null, uniesienie = 0, zmiana = null;
   const ciasno = () => Math.min(1.7, Math.max(.92, 1.32 / kamera.aspect));   // węższy ekran, dalsza kamera
 
   function biegun() {
@@ -323,8 +330,16 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     kamera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(r).add(cel);
     kamera.lookAt(cel);
   }
+  // Poza lotem kamera trzyma się granic widoku, ale nigdy nie przeskakuje z miejsca, w którym jest.
+  function granice() {
+    const [a, b] = GRANICE[stan.widok] ?? GRANICE.inne, teraz = Math.PI / 2 - biegun().el;
+    stery.minPolarAngle = Math.min(a, teraz);
+    stery.maxPolarAngle = Math.max(b, teraz);
+  }
   function lec({cel, az, el, r}, ms) {
     wlasnyKadr = false;
+    stery.minPolarAngle = .01;
+    stery.maxPolarAngle = Math.PI - .01;
     const od = {...biegun(), cel: stery.target.clone()};
     const doC = Array.isArray(cel) ? new T.Vector3(...cel) : cel.clone();
     const obrot = ((az * RAD - od.az + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
@@ -336,7 +351,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     const k = lagodnie(Math.min(1, (t - lot.t0) / lot.ms));
     v.lerpVectors(lot.od.cel, lot.cel, k);
     ustaw(v.clone(), mieszaj(lot.od.az, lot.az, k), mieszaj(lot.od.el, lot.el, k), mieszaj(lot.od.r, lot.r, k));
-    if (k >= 1) lot = null;
+    if (k >= 1) { lot = null; granice(); }
   }
   // Najmniejsza odległość, z której wszystkie punkty mieszczą się w kadrze.
   const doKadru = {auto: [], komora: [[-.8, 1, .5], [.8, 1, .5], [-.8, 1, -.55], [.8, 1, -.55], [-.8, .62, .6], [.8, .62, .6]].map(p => new T.Vector3(...p))};
@@ -349,7 +364,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     const a = az * RAD, e = el * RAD, srodek = new T.Vector3(...cel);
     const doKamery = new T.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
     const prawo = new T.Vector3(Math.cos(a), 0, -Math.sin(a)), gora = new T.Vector3().crossVectors(doKamery, prawo);
-    const th = Math.tan(kamera.fov / 2 * RAD), tw = th * kamera.aspect;
+    const pion = Math.tan(kamera.fov / 2 * RAD), tw = pion * kamera.aspect, th = pion * (1 - dol / wys);
     let r = 0;
     for (const p of doKadru[co]) {
       v.copy(p).sub(srodek);
@@ -380,6 +395,13 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
       if (k >= 1) ruchMaski = null;
       ruch = true;
     }
+    if (ruchPodnosnika) {
+      ruchPodnosnika.t0 ||= t;
+      const k = Math.min(1, (t - ruchPodnosnika.t0) / ruchPodnosnika.ms);
+      unies(mieszaj(ruchPodnosnika.od, ruchPodnosnika.na, lagodnie(k)));
+      if (k >= 1) ruchPodnosnika = null;
+      ruch = true;
+    }
     if (zmiana) {                                             // przygaszenie i kontur
       zmiana.t0 ||= t;
       const k = Math.min(1, (t - zmiana.t0) / zmiana.ms);
@@ -400,7 +422,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   }
   stery.addEventListener('change', odswiez);
   let wlasnyKadr = false;                                     // true, gdy ktoś sam ustawił kamerę
-  stery.addEventListener('start', () => { lot = null; wlasnyKadr = true; canvas.classList.add('trzyma'); });
+  stery.addEventListener('start', () => { if (lot) { lot = null; granice(); } wlasnyKadr = true; canvas.classList.add('trzyma'); });
   stery.addEventListener('end', () => canvas.classList.remove('trzyma'));
 
   /* --- płynność: pomiar i ewentualne zmniejszenie rozdzielczości --- */
@@ -431,11 +453,12 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     wys = canvas.clientHeight || 1;
     const p = nakladka.przycisk;
     zajete = {x: p.offsetLeft, y: p.offsetTop + p.offsetHeight};
+    dol = wys - nakladka.pasek.offsetTop;
     for (const k of kontury) k.userData.ustaw();
     renderer.setPixelRatio(gestosc);
     renderer.setSize(szer, wys, false);
     kamera.aspect = szer / wys;
-    kamera.updateProjectionMatrix();
+    kamera.setViewOffset(szer, wys, 0, dol / 2, szer, wys);  // środek kadru nad paskiem widoków
     const po = ciasno();
     if (przed !== po && !lot) {
       const b = biegun(), w = WIDOKI[stan.widok];
@@ -457,13 +480,15 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     const cele = siatki.filter(s => s.visible && s.material !== duch);
     return promien.intersectObjects(cele, false)[0];
   }
-  const widoczne = c => stan.widok === 'przeswietlenie' ? c.widok === 'silnik' : c.widok === stan.widok;
+  // W prześwietleniu z zewnątrz da się dotknąć tego, co pod maską i pod autem.
+  const podBlacha = c => c.widok !== 'nadwozie';
+  const widoczne = c => stan.rentgen && stan.widok === 'nadwozie' ? podBlacha(c) : c.widok === stan.widok;
   function pod(x, y, rodzaj = 'mouse') {
     const t = trafienie(x, y), obiekt = t?.object.userData.obiekt ?? '';
     const c = czescObiektu.get(obiekt);
     let najblizej = null, ile = !c ? TOLERANCJA : stan.czesc ? 0 : PRZY_KROPCE[rodzaj] ?? 12;
     for (const k of kropki) {
-      if (!k.widac && stan.widok !== 'przeswietlenie') continue;
+      if (!k.widac && !stan.rentgen) continue;
       if (!widoczne(k.c)) continue;
       const e = naEkran(k.p), d = Math.hypot(e.x - x, e.y - y);
       if (d < ile) { ile = d; najblizej = k.c; }
@@ -516,16 +541,16 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
       x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x);
       y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
     }
-    const M = 8, G = 24, px = wZakresie(e.x - mw / 2, M, szer - mw - M), py = wZakresie(e.y - mh / 2, M, wys - mh - M);
+    const M = 8, G = 24, px = wZakresie(e.x - mw / 2, M, szer - mw - M), py = wZakresie(e.y - mh / 2, M, wys - dol - mh - M);
     let naj = null;
     for (const [nazwa, x, y, kara] of [['gora', px, y0 - G - mh, 0], ['prawo', x1 + G, py, 16], ['lewo', x0 - G - mw, py, 16], ['dol', px, y1 + G, 40]]) {
-      if (x < M || y < M || x + mw > szer - M || y + mh > wys - M || x + mw > zajete.x - 6 && y < zajete.y + 6) continue;
+      if (x < M || y < M || x + mw > szer - M || y + mh > wys - dol - M || x + mw > zajete.x - 6 && y < zajete.y + 6) continue;
       const dx = Math.max(x - e.x, 0, e.x - x - mw), dy = Math.max(y - e.y, 0, e.y - y - mh);
       const koszt = Math.hypot(dx, dy) + kara - (nazwa === bok ? 40 : 0);         // 40 px: bez skakania przy obrocie
       if (!naj || koszt < naj.koszt) naj = {nazwa, x, y, koszt};
     }
     bok = naj?.nazwa ?? '';
-    return naj ?? {x: px, y: e.y > wys / 2 ? Math.max(M, zajete.y + 6) : wys - mh - M};
+    return naj ?? {x: px, y: e.y > wys / 2 ? Math.max(M, zajete.y + 6) : wys - dol - mh - M};
   }
   function rysujNakladke() {
     for (const k of kropki) {
@@ -556,7 +581,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   // porcjami po kilka milisekund, żeby nie blokować następnego ruchu palcem.
   let ktora = 0, inaczej = false, kropkiGotowe = false;
   function sprawdzKropki() {
-    if (lot || ruchMaski) return;
+    if (lot || ruchMaski || ruchPodnosnika) return;
     const t0 = performance.now();
     while (ktora < kropki.length) {
       if (performance.now() - t0 > 6) { spoczynekId = setTimeout(sprawdzKropki, 0); return; }
@@ -592,7 +617,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     const noc = css('--noc') === '1';
     scena.environmentIntensity = noc ? .5 : .78;
     slonce.intensity = noc ? .9 : 1.6;
-    cien.material.opacity = noc ? .8 : .6;
+    unies(uniesienie);
     duch.uniforms.uKolor.value.set(css('--tusz'));
     tloPrzygaszenia.value.set(css('--posadzka'));
     odswiez();
@@ -600,7 +625,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
 
   function zmien() {
     const na = stan.czesc ? 1 : 0;
-    zmiana = {od: przygaszenie.value, na, duchOd: stan.widok === 'przeswietlenie' && !stan.czesc ? 2.2 : 1, ms: spokojnie.matches ? 1 : 320, t0: 0};
+    zmiana = {od: przygaszenie.value, na, duchOd: stan.rentgen && !stan.czesc ? 2.2 : 1, ms: spokojnie.matches ? 1 : 320, t0: 0};
     odswiez();
   }
   function ruszMaske(otwarta) {
@@ -609,23 +634,45 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     ruchMaski = {od: maska.rotation.x, na, ms: spokojnie.matches ? 1 : 1000, t0: 0};
   }
 
+  // Auto jedzie w górę: tak naprawdę opada garaż, więc wszystkie punkty na aucie zostają na swoich miejscach.
+  function unies(k) {
+    const noc = css('--noc') === '1';
+    uniesienie = k;
+    pokoj.position.y = -PODNOSNIK * k;
+    lampa.intensity = (noc ? 2.6 : 3.2) * k;
+    cien.material.opacity = (noc ? .8 : .6) * (1 - .8 * k);
+  }
+  function ruszPodnosnik(wGore, ms) {
+    const na = wGore ? 1 : 0;
+    if (Math.abs(uniesienie - na) < .001) return;
+    ruchPodnosnika = {od: uniesienie, na, ms: spokojnie.matches ? 1 : ms, t0: 0};
+  }
+
   /* --- to, czego używa reszta strony --- */
   const api = {
     widok(nazwaWidoku, bezLotu) {
       stan.widok = nazwaWidoku;
       ruszMaske(nazwaWidoku === 'silnik');
+      ruszPodnosnik(nazwaWidoku === 'spod', bezLotu ? 1000 : 1100);
       ubierz();
       zmien();
       for (const k of kropki) k.widac = false;
       if (!bezLotu) doWidoku(nazwaWidoku);
       odswiez();
     },
-    wybierz(id, obiekt) {
+    rentgen(wlaczony) {
+      stan.rentgen = wlaczony;
+      for (const k of kropki) k.widac = false;
+      ubierz();
+      zmien();
+    },
+    // widok: gdzie pokazać część, gdy ma to być inne miejsce niż jej własny widok (prześwietlenie)
+    wybierz(id, obiekt, widok = czesci.get(id).widok) {
       const c = czesci.get(id);
       nazwa = null;
-      if (!(stan.widok === 'przeswietlenie' && c.widok === 'silnik') && stan.widok !== c.widok) {
+      if (stan.widok !== widok) {
         stan.czesc = c;
-        api.widok(c.widok, true);
+        api.widok(widok, true);
       }
       stan.czesc = c;
       stan.cel = obiekt && punkty.has(obiekt) ? obiekt : c.obiekty[0];
@@ -644,10 +691,10 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     lakier(kolor, perla) { srodowisko.lakier.set(kolor); srodowisko.perla = perla; pomaluj(); },
     grill(wKolorze) { srodowisko.grillWKolorze = wKolorze; pomaluj(); },
     motyw,
-    stan: () => ({widok: stan.widok, czesc: stan.czesc?.id ?? null}),
+    stan: () => ({widok: stan.widok, rentgen: stan.rentgen, czesc: stan.czesc?.id ?? null}),
     // do testów: czy scena stoi i gdzie na ekranie jest część
     test: {
-      spokoj: () => !lot && !ruchMaski && !zmiana && !klatkaId && kropkiGotowe,
+      spokoj: () => !lot && !ruchMaski && !ruchPodnosnika && !zmiana && !klatkaId && kropkiGotowe,
       kamera: id => doCzesci(czesci.get(id), czesci.get(id).obiekty[0], 1),
       poz: () => kamera.position.toArray(),
       kolory: () => ['lakier', 'grill'].map(n => '#' + wzorce.get(n).color.getHexString()),

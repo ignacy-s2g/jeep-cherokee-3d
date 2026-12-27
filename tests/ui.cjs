@@ -57,16 +57,17 @@ async function karty(b, srv, opis, reszta) {
     if (/undefined|null|NaN|\[object/.test(await s.innerText('#karta'))) dziury.push(c.id);
     const m = await s.evaluate(id => {
       const r = document.getElementById('metka').getBoundingClientRect(), p = document.getElementById('scena').getBoundingClientRect();
-      const g = window.scenaTest.test.gdzie(id), k = document.getElementById('lakier').getBoundingClientRect();
+      const g = window.scenaTest.test.gdzie(id), k = document.getElementById('przybory').getBoundingClientRect(), n = document.getElementById('widoki').getBoundingClientRect();
       return {
         wSrodku: r.left >= p.left && r.right <= p.right && r.top >= p.top && r.bottom <= p.bottom,
         zaslania: g.x > r.left - p.left && g.x < r.right - p.left && g.y > r.top - p.top && g.y < r.bottom - p.top,
-        naPrzycisku: r.right > k.left && r.top < k.bottom && r.bottom > k.top,
+        naPrzycisku: r.right > k.left && r.top < k.bottom && r.bottom > k.top || r.bottom > n.top,
       };
     }, c.id);
     sprawdz(`${opis}: metka „${c.nazwa}”`, m.wSrodku && !m.zaslania && !m.naPrzycisku, JSON.stringify(m));
     await s.evaluate(id => { document.getElementById('wroc').click(); window.scenaTest.test.kamera(id); }, c.id);
     await spokoj(s);
+    if (c.odslon?.includes('kolo_')) continue;                // hamulce widać dopiero przez przezroczyste koło
     const g = await s.evaluate(id => window.scenaTest.test.gdzie(id), c.id);
     await dotknij(s, g.x, g.y);
     const po = await stan(s);
@@ -82,7 +83,7 @@ async function karty(b, srv, opis, reszta) {
 // Z ustawień początkowych: ile części da się dotknąć bez obracania.
 async function przeglad(b, srv, opis) {
   const {s, k} = await otworz(b, srv.adres, EKRANY[opis]);
-  for (const [widok, ile] of [['nadwozie', 5], ['silnik', 15]]) {
+  for (const [widok, ile] of [['nadwozie', 5], ['silnik', 15], ['spod', 8]]) {
     await s.click(`#widoki [data-widok=${widok}]`);
     await spokoj(s);
     const kropki = await s.evaluate(() => window.scenaTest.test.kropki());
@@ -118,6 +119,32 @@ async function drobne(b, srv) {
     await spokoj(s);
     sprawdz('Escape wraca do listy', await s.isVisible('#lista') && (await stan(s)).czesc === null);
     sprawdz('fokus wraca na część, z której zaczęto', await s.evaluate(() => document.activeElement?.dataset?.czesc) === 'bagnet_oleju');
+    await k.close();
+  }
+
+  // Spód: auto w górze, kamera pod nim, a po powrocie nad posadzką. Prześwietlenie to osobny przełącznik.
+  {
+    const {s, k} = await otworz(b, srv.adres);
+    const y = () => s.evaluate(() => window.scenaTest.test.poz()[1]);
+    await s.click('#widoki [data-widok=spod]');
+    await spokoj(s);
+    sprawdz('spód: kamera patrzy od dołu', await y() < -1, `y = ${await y()}`);
+    await s.click('#rentgen');
+    await spokoj(s);
+    sprawdz('prześwietlenie nie zmienia widoku', JSON.stringify(await stan(s)) === '{"widok":"spod","rentgen":true,"czesc":null}', JSON.stringify(await stan(s)));
+    await s.click('#lista [data-czesc="wal_tylny"]');
+    await spokoj(s);
+    sprawdz('prześwietlenie: część spod auta zostaje w prześwietleniu', (await stan(s)).rentgen && (await stan(s)).czesc === 'wal_tylny');
+    await s.click('#wroc');
+    await s.click('#lista [data-czesc="lampa_tyl"]');
+    await spokoj(s);
+    sprawdz('prześwietlenie: część z blachy je wyłącza', !(await stan(s)).rentgen && await s.getAttribute('#rentgen', 'aria-pressed') === 'false');
+    sprawdz('po powrocie ze spodu kamera jest nad posadzką', await y() > 0, `y = ${await y()}`);
+    await s.click('#wroc');
+    await s.click('#rentgen');
+    await s.click('#lista [data-czesc="alternator"]');
+    await spokoj(s);
+    sprawdz('prześwietlenie z zewnątrz: część silnika bez otwierania maski', (await stan(s)).widok === 'nadwozie' && (await stan(s)).czesc === 'alternator', JSON.stringify(await stan(s)));
     await k.close();
   }
 
@@ -187,8 +214,10 @@ async function rozmiary(b, srv) {
     await s.click('#lista [data-czesc="bagnet_skrzyni"]');
     await spokoj(s);
     await uklad(s, `${w}×${h} ${motyw}, karta`);
-    await s.click('#widoki [data-widok=przeswietlenie]');
+    await s.click('#widoki [data-widok=spod]');
+    await s.click('#rentgen');
     await spokoj(s);
+    await uklad(s, `${w}×${h} ${motyw}, spód`);
     sprawdz(`${w}×${h} ${motyw}: konsola bez błędów`, !bledy.length, bledy.slice(0, 3).join(' | '));
     await k.close();
   }

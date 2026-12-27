@@ -1,8 +1,9 @@
 {
   "grupy": [
     {"id": "sprawdzasz", "nazwa": "Sprawdzisz bez narzędzi", "opis": "Od tego warto zacząć znajomość z autem."},
-    {"id": "wymieniasz", "nazwa": "Wymienia się co jakiś czas", "opis": "Terminy policzymy w następnym etapie."},
+    {"id": "wymieniasz", "nazwa": "Wymienia się co jakiś czas", "opis": "Terminy znajdziesz w zadaniach."},
     {"id": "poznaj", "nazwa": "Warto wiedzieć, co to jest", "opis": "Rzadko wymagają uwagi, ale łatwo je pomylić."},
+    {"id": "pod_autem", "nazwa": "Pod autem", "opis": "Zajrzysz tam z latarką, gdy auto stoi na kołach. Nie wchodź pod auto na samym podnośniku."},
     {"id": "zewnatrz", "nazwa": "Na zewnątrz", "opis": "Widać je bez otwierania maski."}
   ],
   "czesci": [
@@ -303,6 +304,158 @@
         {"t": "Po deszczu sprawdź, czy woda spływa. Gdzie stoi, tam zaczyna się rdza.", "nasze": true}
       ],
       "strony": [1822]
+    },
+    {
+      "id": "miska_oleju", "obiekty": ["miska_oleju"], "grupa": "pod_autem", "widok": "spod", "kamera": [152, -42, 1.7],
+      "nazwa": "Miska oleju", "en": "Oil pan", "skrot": "tu spuszcza się olej",
+      "gdzie": "Pod silnikiem, zaraz za przednim mostem.",
+      "poco": "Zbiera się w niej olej silnikowy. Przy wymianie wypływa korkiem w głębszej części miski.",
+      "kroki": [
+        {"t": "Poświeć od spodu i poszukaj mokrych, świeżych śladów oleju.", "nasze": true},
+        {"t": "Obejrzyj okolice korka. Kropla oleju na nim po wymianie to powód, żeby wrócić do warsztatu.", "nasze": true}
+      ],
+      "uwaga": "Nie stawiaj podnośnika pod miską. Pod nią, pod miską skrzyni i pod zbiornikiem paliwa auta się nie podpiera.",
+      "strony": [26, 1114]
+    },
+    {
+      "id": "skrzynia", "obiekty": ["skrzynia"], "grupa": "pod_autem", "widok": "spod", "kamera": [38, -52, 2.5],
+      "nazwa": "Skrzynia biegów", "en": "Automatic transmission AW4", "skrot": "automat, cztery biegi",
+      "gdzie": "Zaraz za silnikiem, pod podłogą między fotelami.",
+      "poco": "Sama zmienia cztery biegi. Płaska miska pod spodem ma korek, którym spuszcza się płyn.",
+      "kroki": [
+        "Poziom płynu sprawdzasz bagnetem pod maską, nie od spodu.",
+        "Ciemnoczerwony lub różowy płyn jest dobry. Brązowy, czarny albo pachnący spalenizną trzeba wymienić i poszukać przyczyny."
+      ],
+      "uwaga": "Do tej skrzyni pasuje płyn Dexron IIE/Mercon. Strony instrukcji o skrzyni 30RH podają inny i nie dotyczą Twojego auta.",
+      "strony": [1500, 1521, 1532]
+    },
+    {
+      "id": "reduktor", "obiekty": ["reduktor"], "grupa": "pod_autem", "widok": "spod", "kamera": [148, -40, 1.7],
+      "nazwa": "Reduktor", "en": "Transfer case NV231", "skrot": "włącza napęd 4x4",
+      "gdzie": "Za skrzynią biegów, bliżej strony kierowcy.",
+      "poco": "Dzieli napęd między tylne i przednie koła i ma wolny zakres 4 Lo. Dwa korki z tyłu służą do wlewania i spuszczania płynu.",
+      "kroki": [
+        "Włączaj 4x4 tylko na śliskiej lub luźnej nawierzchni: w deszczu, na śniegu, lodzie, piachu.",
+        "Na suchej, twardej drodze wróć na napęd tylny."
+      ],
+      "uwaga": "Jazda w 4x4 po suchym asfalcie niszczy opony i utrudnia przełączanie. Gdy dźwignia stawia opór, zatrzymaj się i przejdź przez N.",
+      "strony": [1616, 1617]
+    },
+    {
+      "id": "most_przedni", "obiekty": ["most_przedni"], "grupa": "pod_autem", "widok": "spod", "kamera": [24, -24, 2.7],
+      "nazwa": "Przedni most", "en": "Front axle", "skrot": "napędza przednie koła",
+      "gdzie": "Między przednimi kołami. Okrągła obudowa jest po stronie kierowcy.",
+      "poco": "Przekazuje napęd na przednie koła. W okrągłej obudowie pracują koła zębate zanurzone w oleju.",
+      "kroki": [
+        {"t": "Obejrzyj brzeg pokrywy. Mokry pas znaczy, że olej ucieka.", "nasze": true}
+      ],
+      "uwaga": "Po wjechaniu w wodę, która zakryła most, olej trzeba wymienić od razu.",
+      "strony": [64, 68]
+    },
+    {
+      "id": "most_tylny", "obiekty": ["most_tylny"], "grupa": "pod_autem", "widok": "spod", "kamera": [156, -28, 2.7],
+      "nazwa": "Tylny most", "en": "Rear axle", "skrot": "ma metkę z typem",
+      "gdzie": "Między tylnymi kołami, przed zbiornikiem paliwa.",
+      "poco": "Stale napędza tylne koła. Twój rocznik miał dwa różne mosty i od rodzaju zależy ilość oleju.",
+      "kroki": [
+        "Znajdź metkę przykręconą jedną ze śrub pokrywy.",
+        {"t": "Zrób jej zdjęcie. Przyda się przy wymianie oleju i zamawianiu części.", "nasze": true}
+      ],
+      "uwaga": "Po wjechaniu w wodę, która zakryła most, olej trzeba wymienić od razu.",
+      "strony": [17, 95, 96, 131, 132]
+    },
+    {
+      "id": "wal_przedni", "obiekty": ["wal_przedni"], "grupa": "pod_autem", "widok": "spod", "kamera": [46, -50, 2.3],
+      "nazwa": "Przedni wał napędowy", "en": "Front propeller shaft", "skrot": "ma smarowniczkę",
+      "gdzie": "Od reduktora do przedniego mostu, po stronie kierowcy.",
+      "poco": "Przenosi napęd na przedni most. Na jego końcach pracują przeguby, czyli krzyżaki.",
+      "kroki": [
+        "Na wale jest smarowniczka. Dopisz jej smarowanie do przeglądu, bo harmonogram o niej nie mówi.",
+        "Krzyżaki obejrzyj przy każdym przeglądzie: rdzawy pył i luz to znak zużycia."
+      ],
+      "uwaga": "Przed konserwacją podwozia zasłoń wały i krzyżaki. Przyklejony środek rozstraja wyważenie i auto drży.",
+      "strony": [49, 50]
+    },
+    {
+      "id": "wal_tylny", "obiekty": ["wal_tylny"], "grupa": "pod_autem", "widok": "spod", "kamera": [30, -52, 2.6],
+      "nazwa": "Tylny wał napędowy", "en": "Rear propeller shaft", "skrot": "stuka, gdy krzyżak zużyty",
+      "gdzie": "Od reduktora do tylnego mostu, środkiem auta.",
+      "poco": "Przenosi napęd na tylne koła. Kręci się zawsze, gdy auto jedzie.",
+      "kroki": [
+        "Posłuchaj, czy przy wrzucaniu D lub R coś nie stuka od spodu. Zużyte krzyżaki to jedna z przyczyn."
+      ],
+      "uwaga": "Przed konserwacją podwozia zasłoń wały i krzyżaki. Przyklejony środek rozstraja wyważenie i auto drży.",
+      "strony": [49, 50, 65]
+    },
+    {
+      "id": "wydech", "obiekty": ["wydech"], "grupa": "pod_autem", "widok": "spod", "kamera": [-34, -52, 4.4], "punkt": [-0.268, 0.275, -1.92],
+      "nazwa": "Wydech", "en": "Exhaust system", "skrot": "rura, katalizator, tłumik",
+      "gdzie": "Od silnika do tyłu, głównie po stronie pasażera.",
+      "poco": "Odprowadza spaliny. Po drodze oczyszcza je katalizator, a wycisza tłumik.",
+      "kroki": [
+        "Obejrzyj rury, połączenia i wieszaki przy każdej wymianie oleju.",
+        "Skorodowaną część się wymienia, nie łata."
+      ],
+      "uwaga": "Osłon cieplnych nie pokrywaj środkiem przeciw rdzy ani masą podwoziową. Podłoga się przegrzeje, a w kabinie będzie czuć spaliny.",
+      "strony": [18, 1179, 1180]
+    },
+    {
+      "id": "zbiornik_paliwa", "obiekty": ["zbiornik_paliwa"], "grupa": "pod_autem", "widok": "spod", "kamera": [28, -44, 2.4],
+      "nazwa": "Zbiornik paliwa", "en": "Fuel tank", "skrot": "wisi na dwóch taśmach",
+      "gdzie": "Z tyłu, między tylnym mostem a zderzakiem.",
+      "poco": "Mieści 76 litrów benzyny. Jest z tworzywa, więc sam nie rdzewieje, ale trzymają go dwie stalowe taśmy.",
+      "kroki": [
+        {"t": "Obejrzyj taśmy i nakrętki, czy nie zjada ich rdza.", "nasze": true}
+      ],
+      "uwaga": "Filtr paliwa siedzi w środku zbiornika i nie ma terminu wymiany. Filtra pod autem ten silnik nie ma, więc nie kupuj go.",
+      "strony": [17, 1207, 1209, 1223]
+    },
+    {
+      "id": "drazki", "obiekty": ["drazki"], "grupa": "pod_autem", "widok": "spod", "kamera": [14, -40, 2.5],
+      "nazwa": "Drążki kierownicze", "en": "Steering linkage", "skrot": "smaruj przy wymianie oleju",
+      "gdzie": "Przed przednim mostem, w poprzek auta.",
+      "poco": "Przenoszą ruch kierownicy na koła. Na końcach mają przeguby w gumowych osłonkach.",
+      "kroki": [
+        "Przy każdej wymianie oleju obejrzyj osłonki. Pęknięta albo sucha znaczy, że końcówka jest do wymiany.",
+        "Poproś o nasmarowanie drążków razem z wymianą oleju."
+      ],
+      "uwaga": "Po wymianie czegokolwiek w układzie kierowniczym trzeba ustawić zbieżność kół.",
+      "strony": [18, 1317]
+    },
+    {
+      "id": "sworznie", "obiekty": ["zwrotnica_L", "zwrotnica_P"], "grupa": "pod_autem", "widok": "spod", "kamera": [-38, -26, 1.35], "odslon": ["hamulec_"],
+      "nazwa": "Sworznie zwrotnic", "en": "Steering knuckle ball joints", "skrot": "smaruj raz w roku",
+      "gdzie": "Przy obu przednich kołach, od wewnętrznej strony.",
+      "poco": "Na dwóch kulistych sworzniach, górnym i dolnym, obraca się koło, gdy skręcasz.",
+      "kroki": [
+        "Smaruje się je co 24 000 km albo raz w roku, zależnie od tego, co wypadnie pierwsze."
+      ],
+      "uwaga": {"t": "Luz na sworzniu to sprawa dla warsztatu, i to pilna. Od niego zależy, czy koło trzyma się auta.", "nasze": true},
+      "strony": [18]
+    },
+    {
+      "id": "hamulce", "obiekty": ["hamulec_LP", "hamulec_PP", "hamulec_LT", "hamulec_PT"], "grupa": "wymieniasz", "widok": "nadwozie", "kamera": [62, 8, 2.1], "odslon": ["kolo_"],
+      "nazwa": "Hamulce", "en": "Disc and drum brakes", "skrot": "z przodu tarcze, z tyłu bębny",
+      "gdzie": "Za każdym kołem. Koła są tu przezroczyste, żeby było je widać.",
+      "poco": "Z przodu klocki ściskają tarczę, z tyłu szczęki rozpierają się w bębnie. Okładziny ścierają się przy każdym hamowaniu.",
+      "kroki": [
+        "Kontrolę okładzin zleć warsztatowi: trzeba zdjąć koła i bębny.",
+        "Zwracaj uwagę na pisk, ściąganie na bok i pedał, który wpada głębiej niż zwykle."
+      ],
+      "uwaga": "Czerwona lampka hamulca i niski pedał jednocześnie znaczą: nie jedź.",
+      "strony": [18, 166, 167, 168]
+    },
+    {
+      "id": "przewody_hamulcowe", "obiekty": ["przewody_hamulcowe"], "grupa": "pod_autem", "widok": "spod", "kamera": [32, -54, 4.8], "punkt": [0.38, 0.373, -1.4],
+      "nazwa": "Przewody hamulcowe", "en": "Brake lines and hoses", "skrot": "rdza przeżera rurki",
+      "gdzie": "Od pompy pod maską do kół. Przy przednich kołach i nad tylnym mostem przechodzą w gumowe węże.",
+      "poco": "Prowadzą płyn, który dociska klocki i szczęki. Przebieg rurek w modelu jest przybliżony.",
+      "kroki": [
+        "Gumowe węże oglądaj przy każdej wymianie oleju: pęknięcia, przetarcia, widoczny oplot to powód do wymiany.",
+        "Stalowe rurki sprawdzaj pod kątem rdzy, zagięć i wycieków."
+      ],
+      "uwaga": "Mocno skorodowana rurka w końcu przerdzewieje na wylot i płyn ucieknie. Takiej nie zostawiaj na później.",
+      "strony": [171]
     }
   ],
   "nazwy": {
@@ -317,7 +470,8 @@
     "slupek_A_L": "Lewy słupek szyby", "slupek_A_P": "Prawy słupek szyby", "antena": "Antena", "szyba_przod": "Przednia szyba",
     "prog_L": "Lewy próg", "prog_P": "Prawy próg", "nadkole_L": "Lewe nadkole", "nadkole_P": "Prawe nadkole",
     "zderzak_przod": "Przedni zderzak", "zderzak_tyl": "Tylny zderzak", "fartuch": "Fartuch pod zderzakiem",
-    "wnetrze": "Wnętrze", "podwozie": "Podwozie i napęd", "silnik": "Silnik 4.0", "osprzet": "Osprzęt silnika",
-    "weze": "Węże", "wiazki": "Wiązka przewodów", "komora_blachy": "Blachy komory silnika"
+    "wnetrze": "Wnętrze", "silnik": "Silnik 4.0", "osprzet": "Osprzęt silnika",
+    "weze": "Węże", "wiazki": "Wiązka przewodów", "komora_blachy": "Blachy komory silnika",
+    "podloga": "Podłoga i podłużnice", "zaslona": "Podłoga i podłużnice", "zawieszenie": "Zawieszenie"
   }
 }

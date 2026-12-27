@@ -9,6 +9,7 @@ import math
 import bmesh
 import numpy as np
 
+import podwozie
 from geo import (Mesh, V, area, bm_box, bm_cyl, bm_lathe, bm_prism, bm_tube, curve, densify,
                  empty, fillet, join, lerp, material, mirror_y, offset, panel, rect, rim, rotm,
                  sheet, soft, solid, spline, step, surf_normal, sweep, unit)
@@ -641,7 +642,7 @@ def wheels(m):
     prof = [(-86, 196), (-104, 214), (-114, 250), (-117, 285), (-112, 318), (-101, 338), (-92, 346),
             (-84, 350), (84, 350), (92, 346), (101, 338), (112, 318), (117, 285), (114, 250), (104, 214),
             (86, 196)]
-    n = 48
+    n = 40
     rows = []
     for k in range(n):
         t = 2 * math.pi * k / n
@@ -655,7 +656,7 @@ def wheels(m):
     M.grid(rows, 0, close_u=True)
     tyre = M.build('opona', m['guma'])
     bm = bmesh.new()                                       # klocki bieżnika
-    nb = 40
+    nb = 36
     for k in range(nb):
         for j, (y, wy, da, tw) in enumerate(((-88, 34, 0, 14), (-46, 36, .5, -20), (0, 34, .15, 20),
                                              (46, 36, .65, -20), (88, 34, 0, -14))):
@@ -664,13 +665,13 @@ def wheels(m):
             r = R - (5 if abs(y) > 80 else 1)
             c = V(math.cos(t) * r, y, math.sin(t) * r)
             tilt = rotm('z', 9 * np.sign(y)) if abs(y) > 80 else np.eye(3)
-            bm_box(bm, c, (12, wy, 39), rot @ tilt, None)
+            bm_box(bm, c, (12, wy, 43), rot @ tilt, None, bez=(5,))      # spód klocka i tak tkwi w oponie
     tread = solid('bieznik', bm, m['guma'], 0)
     parts = [tyre, tread]
     bm = bmesh.new()                                       # obręcz
     bm_lathe(bm, (0, -100, 0), (0, 1, 0),
              [(0, 178), (8, 190), (16, 190), (24, 176), (90, 158), (150, 168), (176, 184), (184, 198),
-              (194, 204), (200, 202), (202, 196), (192, 190), (176, 176)], 44, 0, caps=False)
+              (194, 204), (200, 202), (202, 196), (192, 190), (176, 176)], 36, 0, caps=False)
     parts.append(solid('obrecz', bm, m['felga'], 0, smooth=45))
     bm = bmesh.new()
     face = lambda a, r: None
@@ -692,10 +693,6 @@ def wheels(m):
         c = V(math.cos(t) * 54, 80, math.sin(t) * 54)
         bm_cyl(bm, c, c + V(0, 18, 0), 10, 6)
     parts.append(solid('nakretki', bm, m['chrom'], 2, 2))
-    bm = bmesh.new()                                       # tarcza i bęben w głębi
-    bm_cyl(bm, (0, 6, 0), (0, 26, 0), 140, 32)
-    bm_cyl(bm, (0, -90, 0), (0, 6, 0), 170, 24)
-    parts.append(solid('hamulec', bm, m['czarny'], 2, 2))
     w0 = join('kolo_LP', parts)
     import bpy
     for name, x, s in (('kolo_LP', 0, 1), ('kolo_PP', 0, -1), ('kolo_LT', 2576, 1), ('kolo_PT', 2576, -1)):
@@ -711,10 +708,12 @@ def interior(m):
     wn, cz = m['wnetrze'], m['czarny']
     parts = []
     bm = bmesh.new()
-    bm_box(bm, (1420, 0, 450), (1640, 1500, 20))           # podłoga
+    podwozie.platy_podlogi(bm, 450, 20)                    # podłoga po bokach tunelu
     bm_box(bm, (2790, 0, 640), (1160, 1060, 20))
-    bm_box(bm, (640, 0, 760), (20, 1500, 640))
-    bm_box(bm, (1500, 0, 520), (1500, 240, 170), None, (1, 0.7))
+    for y, h, w in ((-463, 640, 574), (482, 640, 536), (19, 430, 390)):       # gródź z otworem na skrzynię
+        bm_box(bm, (640, y, 1080 - h / 2), (20, w, h))
+    bm_box(bm, (1440, 0, 545), (1580, 372, 210), None, (1, 0.78))            # tunel
+    bm_box(bm, (1305, 226, 540), (270, 112, 200))
     parts.append(solid('podloga', bm, wn, 0))
     bm = bmesh.new()                                       # deska rozdzielcza
     prof = [(660, 1118), (760, 1110), (880, 1096), (985, 1066), (1010, 1010), (985, 900), (930, 800),

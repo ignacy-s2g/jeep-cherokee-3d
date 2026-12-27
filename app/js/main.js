@@ -14,7 +14,7 @@ const wyglad = {lakier: 'VB3', grillWKolorze: false, ...pamiec.czytaj()};
 if (!LAKIERY.some(l => l.kod === wyglad.lakier)) wyglad.lakier = 'VB3';
 const lakier = () => LAKIERY.find(l => l.kod === wyglad.lakier);
 
-let scena = null, widok = 'nadwozie', czesc = null, przewiniecie = 0, uklad = '';
+let scena = null, widok = 'nadwozie', rentgen = false, czesc = null, przewiniecie = 0, uklad = '';
 
 const dane = await fetch('data/parts.json').then(r => r.json()).catch(() => {
   blad3D('Nie udało się wczytać opisów części. Sprawdź połączenie i odśwież stronę.');
@@ -25,6 +25,7 @@ const dane = await fetch('data/parts.json').then(r => r.json()).catch(() => {
 
 function zaznaczWidok() {
   for (const b of $('widoki').children) b.setAttribute('aria-pressed', b.dataset.widok === widok);
+  $('rentgen').setAttribute('aria-pressed', rentgen);
   $('scena').dataset.widok = widok;
   $('scena').toggleAttribute('data-czesc', !!czesc);
 }
@@ -38,7 +39,8 @@ function pokazCzesc(id, obiekt, zListy) {
   if (!c) return;
   if (!czesc) przewiniecie = $('panel').scrollTop;
   czesc = id;
-  if (!(widok === 'przeswietlenie' && c.widok === 'silnik')) widok = c.widok;
+  if (rentgen && c.widok === 'nadwozie') przeswietl(false);      // blacha w prześwietleniu jest samym zarysem
+  if (!(rentgen && widok === 'nadwozie' && c.widok === 'silnik')) widok = c.widok;
   zaznaczWidok();
   rysujKarte($('karta'), c, () => pokazListe(true));
   $('glowna').hidden = true;
@@ -47,7 +49,7 @@ function pokazCzesc(id, obiekt, zListy) {
   zamknijKolory();
   $('podpowiedz').hidden = true;
   if (zListy) $('karta').querySelector('h2').focus({preventScroll: true});
-  scena?.wybierz(id, obiekt);
+  scena?.wybierz(id, obiekt, widok);
 }
 function pokazListe(oddajFokus) {
   const id = czesc;
@@ -59,6 +61,11 @@ function pokazListe(oddajFokus) {
   if (uloz()) b?.scrollIntoView({block: 'center'}); else $('panel').scrollTop = przewiniecie;
   if (oddajFokus) b?.focus({preventScroll: true});
   scena?.odznacz();
+}
+function przeswietl(wlaczone) {
+  rentgen = wlaczone;
+  zaznaczWidok();
+  scena?.rentgen(rentgen);
 }
 function pokazWidok(nazwa) {
   widok = nazwa;
@@ -76,6 +83,7 @@ $('widoki').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b) pokazWidok(b.dataset.widok);
 });
+$('rentgen').addEventListener('click', () => { zamknijKolory(); przeswietl(!rentgen); });
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('kolory').hidden) { zamknijKolory(); $('lakier').focus(); }
@@ -133,7 +141,7 @@ try {
   const {stworzScene} = await import('./scene.js');
   scena = await stworzScene({
     canvas: $('plotno'),
-    nakladka: {kropki: $('kropki'), metka: $('metka'), odnosnik: $('odnosnik'), cel: $('cel'), przycisk: $('lakier')},
+    nakladka: {kropki: $('kropki'), metka: $('metka'), odnosnik: $('odnosnik'), cel: $('cel'), przycisk: $('przybory'), pasek: $('widoki')},
     dane,
     naWybor: (id, obiekt) => pokazCzesc(id, obiekt),
     naNazwe: obiekt => { if (/^maska/.test(obiekt)) pokazWidok(widok === 'silnik' ? 'nadwozie' : 'silnik'); },
@@ -153,8 +161,9 @@ try {
   $('podpowiedz').hidden = !!czesc;
   new MutationObserver(() => scena.motyw()).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => scena.motyw());
+  if (rentgen) scena.rentgen(true);
   if (widok !== 'nadwozie') scena.widok(widok);
-  if (czesc) scena.wybierz(czesc);
+  if (czesc) scena.wybierz(czesc, null, widok);
   window.scenaTest = scena;
 } catch (e) {
   console.warn('3D niedostępne:', e);
@@ -165,8 +174,9 @@ try {
 
 const wroc = d => {
   if (d?.widok && d.widok !== widok) pokazWidok(d.widok);
+  if (d?.rentgen) przeswietl(true);
   if (d?.czesc) pokazCzesc(d.czesc);
 };
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({widok, czesc}));
+hot?.snapshot?.(() => ({widok, rentgen, czesc}));
 if (hot?.ready) hot.ready(wroc); else if (hot?.data) wroc(hot.data);

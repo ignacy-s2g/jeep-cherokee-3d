@@ -65,7 +65,7 @@ class Part:
     def __init__(self, name):
         self.name, self.parts = name, []
 
-    def add(self, mat, fn, bevel=2.0, seg=2, angle=32, smooth=38):
+    def add(self, mat, fn, bevel=2.0, seg=2, angle=46, smooth=38):
         bm = bmesh.new()
         fn(bm)
         self.parts.append(solid(self.name, bm, mat, bevel, seg, angle=angle, smooth=smooth))
@@ -197,8 +197,7 @@ def structure(m, nad):
         bm_tube(bm, pts, 9, 8, 2)
     P.add(m['guma'], seal, 0)
 
-    def dark(bm):                                                                 # osłona od dołu
-        bm_box(bm, (30, 0, 372), (1120, 880, 10))
+    def dark(bm):                                                                 # za zderzakiem
         bm_box(bm, (-545, 0, 600), (8, 1420, 330))
     P.add(cz, dark, 0)
     P.done()
@@ -208,11 +207,9 @@ def engine(m):
     P = Part('silnik')
 
     def block(bm):
-        sec = [(-95, 405), (95, 405), (138, 470), (142, 560), (112, 610), (112, 745), (-112, 745),
+        sec = [(-116, 438), (116, 438), (138, 470), (142, 560), (112, 610), (112, 745), (-112, 745),
                (-112, 640), (-150, 590), (-150, 480)]
         bm_prism(bm, sec, lambda y, z: V(-228, Y0 + y, z), lambda y, z: V(515, Y0 + y, z))
-        bm_box(bm, (140, Y0, 372), (560, 190, 80))                               # miska olejowa
-        bm_box(bm, (585, Y0, 560), (150, 380, 330), None, (1, 0.8))              # obudowa przekładni
         for i in range(6):                                                        # korki technologiczne
             bm_cyl(bm, (-150 + 111 * i, Y0 - 114, 690), (-150 + 111 * i, Y0 - 108, 690), 24, 18)
     P.add(m['zeliwo'], block, 7, 2)
@@ -612,7 +609,7 @@ def left_side(m, nad):
     c = V(0, 470, 880)
     P.add(m['plastik_c'], lambda bm: bm_lathe(bm, c + V(430, 0, 0), (1, 0, 0),
                                               [(0, 40), (8, 92), (34, 118), (62, 126), (70, 131), (78, 131), (84, 126),
-                                               (120, 120), (140, 90), (146, 0)], 44, caps=True), 0, smooth=30)
+                                               (120, 120), (140, 90), (146, 0)], 36, caps=True), 0, smooth=30)
     P.add(m['alu'], lambda bm: (bm_cyl(bm, c + V(212, 0, 0), c + V(440, 0, 0), 25, 22),
                                 bm_box(bm, c + V(320, 0, 20), (170, 40, 34)),
                                 bm_box(bm, c + V(300, -44, -40), (74, 40, 74)),

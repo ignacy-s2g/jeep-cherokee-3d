@@ -61,12 +61,13 @@ export function rysujListe(cel, dane, naWybor) {
   );
 }
 
-// Zakładka „Nadwozie” zaczyna od tego, co widać na aucie, pozostałe od części pod maską.
+// Lista zaczyna się od tego, co właśnie widać na aucie.
+const NAJPIERW = {nadwozie: 'zewnatrz', silnik: 'sprawdzasz', spod: 'pod_autem'};
 export function ulozListe(cel, widok) {
-  const zewnatrz = cel.querySelector('[data-grupa=zewnatrz]'), pierwsza = cel.querySelector('[data-grupa=sprawdzasz]');
-  if (widok === 'nadwozie') cel.prepend(zewnatrz);
-  else if (cel.firstElementChild === zewnatrz) cel.append(zewnatrz);
-  return cel.firstElementChild === pierwsza ? 'silnik' : 'nadwozie';
+  const kolejnosc = ['sprawdzasz', 'wymieniasz', 'poznaj', 'pod_autem', 'zewnatrz'], pierwsza = NAJPIERW[widok];
+  const grupy = [pierwsza, ...kolejnosc.filter(g => g !== pierwsza)];
+  if ([...cel.children].some((s, i) => s.dataset.grupa !== grupy[i])) cel.append(...grupy.map(g => cel.querySelector(`[data-grupa=${g}]`)));
+  return pierwsza;
 }
 
 export function rysujKarte(cel, c, naPowrot) {

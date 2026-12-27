@@ -369,7 +369,7 @@ def rim(M, us, vs, f, out, r=4, depth=16, mat=0):
 
 # --- bryły pomocnicze (bmesh, fazowanie, normalne ważone) ---------------------
 
-def solid(name, bm, mat, bevel=2.0, seg=2, parent=None, angle=32, smooth=38):
+def solid(name, bm, mat, bevel=2.0, seg=2, parent=None, angle=46, smooth=38):
     """Zamienia bmesh (metry, układ Blendera) w obiekt z fazowanymi krawędziami."""
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -396,8 +396,8 @@ def solid(name, bm, mat, bevel=2.0, seg=2, parent=None, angle=32, smooth=38):
     return o
 
 
-def bm_box(bm, c, s, rot=None, taper=None, mat=0):
-    """Prostopadłościan: środek c, wymiary s w (X, Y, Z) auta. taper: skala góry (x, y)."""
+def bm_box(bm, c, s, rot=None, taper=None, mat=0, bez=()):
+    """Prostopadłościan: środek c, wymiary s w (X, Y, Z) auta. taper: skala góry (x, y). bez: pominięte ściany."""
     hx, hy, hz = (k / 2 for k in s)
     vs = []
     for sx, sy, sz in ((-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1),
@@ -407,8 +407,9 @@ def bm_box(bm, c, s, rot=None, taper=None, mat=0):
         if rot is not None:
             p = rot @ p
         vs.append(bm.verts.new(P(p + np.array(c, float))))
-    for q in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
-        bm.faces.new([vs[i] for i in q]).material_index = mat
+    for k, q in enumerate(((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))):
+        if k not in bez:
+            bm.faces.new([vs[i] for i in q]).material_index = mat
 
 
 def bm_prism(bm, poly, f0, f1, mat=0):
