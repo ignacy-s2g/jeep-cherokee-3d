@@ -4,8 +4,8 @@ const {otworz} = require('./serwer.cjs');
 const KLATKA = 16;                                             // ms
 const blisko = (a, b, e) => Math.abs(a - b) <= e;
 
-async function film(b, srv, {w = 390, h = 844, dotyk = w < 900, spokojnie = false, claude = {}} = {}) {
-  const k = await b.newContext({viewport: {width: w, height: h}, hasTouch: dotyk, isMobile: dotyk, reducedMotion: spokojnie ? 'reduce' : 'no-preference', locale: 'pl-PL'});
+async function film(b, srv, {w = 390, h = 844, dotyk = w < 900, spokojnie = false, skala = 1, claude = {}} = {}) {
+  const k = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: skala, hasTouch: dotyk, isMobile: dotyk, reducedMotion: spokojnie ? 'reduce' : 'no-preference', locale: 'pl-PL'});
   await k.clock.install({time: new Date('2026-12-27T10:00:00Z')});
   const {s, bledy} = await otworz(b, srv.adres, {kontekst: k, claude});
   await s.evaluate(() => {

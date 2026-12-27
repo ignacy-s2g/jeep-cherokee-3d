@@ -31,14 +31,20 @@ Działa: model 3D z opisanymi częściami, terminy serwisu, kontrola miesięczna
 ```
 node --test tests/*.test.js       # terminy, VIN, plik do Kalendarza, zapis, dane, sprężyny, model i położenie części w komorze
 node tests/ui.cjs                 # cała strona, kilka minut (Playwright i Chromium)
-node tests/ui.cjs ekrany_a        # jedna część, nazwy są na końcu tests/ui.cjs
+node tests/ui.cjs ekrany_a        # jedna część, nazwy są na końcu tests/ui.cjs; bez nazwy idą po cztery naraz
 python3 -I tools/verify_specs.py instrukcja.pdf   # czy każda liczba ma cytat na podanej stronie PDF
 python model/build_xj.py          # nowy model (Python 3.13, bpy 5.3.1, numpy)
 ```
 
-Strony w Claude nie podają plików `.glb` ani `.bin`, dlatego skrypt zapisuje model także spakowany i jako tekst w `app/model/xj.json`.
+## Wielkość liter
+
+Wszystkie rozmiary w `app/css/app.css` liczą się od jednej zmiennej `--l`, zwykle 17 px. Ma ją z wielkości tekstu ustawionej w iPhonie albo w przeglądarce, od 15 do 34 px, a na scenie i w zakładkach najwyżej 21 px. Nowy rozmiar zapisuje się jako ułamek, np. 15 px to `calc(var(--l)*15/17)`. Kolumny schodzą jedna pod drugą według szerokości panelu liczonej w literach (`@container`, 17em i 15em), a nie według szerokości ekranu.
+
+## Model
 
 O tym, na ile odcinków dzieli się każda krągłość, decyduje `odcinki` w `model/geo.py`: bok może odejść od łuku najwyżej o 0,3 mm. Skrypt na końcu podaje, na jakiej części długości gładkich krawędzi widać jeszcze kanty. Limity to 350 tys. trójkątów i 4 MB na stronie.
+
+Strony w Claude nie podają plików `.glb` ani `.bin`, dlatego skrypt zapisuje model także spakowany i jako tekst w `app/model/xj.json`.
 
 ## Zapis danych
 

@@ -69,7 +69,8 @@ export function stworzArkusz({arkusz, uchwyt, panel, scena, pasek, naRuch}) {
     }
     calosc = scena.clientHeight;
     const polowa = Math.round(calosc / 2);
-    H = {nisko: Math.min(NISKO, Math.round(calosc * .3)), polowa, wysoko: Math.max(polowa + 40, calosc - PASEK)};
+    const litery = Math.min(1.4, Math.max(1, parseFloat(getComputedStyle(panel).fontSize) / 17));       // większe litery, wyższy pasek
+    H = {nisko: Math.min(Math.round(NISKO * litery), Math.round(calosc * .3)), polowa, wysoko: Math.max(polowa + 40, calosc - PASEK)};
     scena.style.setProperty('--polowa', `${polowa}px`);
     os.granice(H.nisko, H.wysoko);
     if (!os.trzymane) os.ustaw(H[nazwa]);

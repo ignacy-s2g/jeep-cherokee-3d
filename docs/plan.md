@@ -62,6 +62,8 @@ Zakryj tablicę rejestracyjną i numer VIN, nie są mi potrzebne. Zdjęcia słu�
 
 **Karty, ruch i dotyk: 27 grudnia 2026.** Karty i kroki przewodnika wjeżdżają z prawej i tą samą drogą wracają. Cofnięcie w połowie zawraca kartę z miejsca, w którym jest, bez skoku. Zakładki i przejście z części na część się przenikają. Okno „Kolor” wyrasta z przycisku, a powiadomienie wysuwa się zza paska zakładek. Przyciski zmieniają wygląd w chwili dotknięcia, wiersze listy po 60 ms, żeby nie migały przy przewijaniu, a część na aucie po 80 ms dostaje żółty kontur. Odsunięcie palca niczego nie otwiera. Przy włączonym „Ogranicz ruch” nic się nie przesuwa, zostaje samo przenikanie. Pilnuje tego `tests/karty.cjs`.
 
+**Szkło, litery i kontrast: 27 grudnia 2026.** Przez pasek widoków i przyciski na scenie widać rozmyte auto. Gdy obraz zwalnia, strona najpierw zdejmuje rozmycie, a potem zmniejsza ostrość. Co nic nie dało, wraca. Litery idą za wielkością tekstu ustawioną w iPhonie albo w przeglądarce: w panelu najwyżej dwa razy większe niż zwykle, na scenie i w zakładkach najwyżej o ćwierć, żeby nie zasłoniły auta. Gdy panel robi się za wąski na duże litery, pola i tabelki schodzą jedno pod drugie. Przy „Zwiększ kontrast” tła są pełne, drugi plan ma kolor zwykłego tekstu, a pola i przyciski mają obwódkę. Safari nie zna ustawienia [„Zmniejsz przezroczystość”](https://caniuse.com/wf-prefers-reduced-transparency), więc na iPhonie pełne tła daje tylko „Zwiększ kontrast”. Pilnuje tego `tests/litery.cjs`: każdy ekran przy tekście większym o 35% i dwa razy, na telefonie w pionie i w poziomie oraz na laptopie. Kontrast napisów na szkle liczy się dla najgorszego przypadku, czyli czerni i bieli pod spodem.
+
 ## Etap 1. Terminy i przypomnienia
 
 **Start na telefonie (liczby przykładowe):**
@@ -221,7 +223,8 @@ Co to jest i po co, skąd termin, narzędzia, płyn i ilość, moment dokręcani
 | `model/*.py`, `model/xj.glb` | budowa modelu (bpy 5.3.1, Python 3.13); strona dostaje go jako `app/model/xj.json` |
 | `tools/verify_specs.py`, `tests/*.test.js` | **nowe w etapie 1:** porównanie z PDF, testy terminów i VIN |
 | `tests/ui.cjs`, `tests/serwer.cjs` | testy strony; w etapie 1 udawany zapis danych i plików |
-| `tests/gesty.cjs` | gesty sprawdzane klatka po klatce przy zatrzymanym zegarze |
+| `tests/gesty.cjs`, `arkusz.cjs`, `karty.cjs` | gesty, panel i ruch kart sprawdzane klatka po klatce przy zatrzymanym zegarze |
+| `tests/litery.cjs` | wszystkie ekrany przy dużych literach, większy kontrast, szkło i oszczędzanie przy wolnym obrazie |
 | `docs/notatki-z-instrukcji.md` | notatki z pełnej lektury, z numerami stron |
 
 ## Zasady wykonania
@@ -240,7 +243,7 @@ Co to jest i po co, skąd termin, narzędzia, płyn i ilość, moment dokręcani
    - Pary N·m i ft-lb muszą się zgadzać. Na s. 41 jest błąd druku: 75 N·m obok 40 ft-lb.
    - Skrypt odrzuca strony innych wersji (diesel, 2.5L, kierownica po prawej, 30RH, NV242, skrzynie ręczne), przykładowy schemat ze s. 536–537 i amerykańską tabelę żarówek ze s. 442.
    - Wartości odczytane z rysunku mają osobne oznaczenie i sprawdzam je wzrokowo.
-3. **Strona:** `node tests/ui.cjs` na telefonie i laptopie, w jasnym i ciemnym motywie. Do obecnych sprawdzeń dochodzą: start z autem, przewodnik 3D od pierwszego do ostatniego punktu, „Zrobione” i cofnięcie, dwa okna z tymi samymi danymi, brak odpowiedzi zapisu, zapis i wczytanie historii. Zrzuty oglądam przed każdą nową wersją.
+3. **Strona:** `node tests/ui.cjs` na telefonie i laptopie, w jasnym i ciemnym motywie. Do obecnych sprawdzeń dochodzą: start z autem, przewodnik 3D od pierwszego do ostatniego punktu, duże litery i większy kontrast, „Zrobione” i cofnięcie, dwa okna z tymi samymi danymi, brak odpowiedzi zapisu, zapis i wczytanie historii. Zrzuty oglądam przed każdą nową wersją.
 4. **Ramka Claude:** podgląd z włączonymi możliwościami i próbną bazą, żeby sprawdzić reguły zapisu, zanim trafią na Twoją stronę.
 5. **Prawdziwa strona:** wpis próbny, odczyt po mojej stronie, usunięcie próby. Potem Twoje sprawdzenie na iPhonie, bo Safari nie mam.
 

@@ -468,8 +468,13 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
     return ruch;
   }
 
-  /* --- płynność: pomiar i ewentualne zmniejszenie rozdzielczości --- */
+  /* --- płynność: gdy obraz zwalnia, najpierw znika rozmycie pod przyciskami, a dopiero potem ostrość --- */
   let poprzednia = 0, probki = [], gestosc = Math.min(devicePixelRatio || 1, 2), proba = null;
+  const pelna = gestosc, zeSzklem = tak => canvas.parentElement.toggleAttribute('data-bez-szkla', !tak);
+  const oszczednosci = [
+    {jest: () => (s => s.backdropFilter ?? s.webkitBackdropFilter)(getComputedStyle(nakladka.pasek)) !== 'none', wlacz: () => zeSzklem(false), cofnij: () => zeSzklem(true)},
+    {jest: () => pelna > 1, wlacz: () => ustawGestosc(Math.max(1, pelna * .72)), cofnij: () => ustawGestosc(pelna)},
+  ];
   function zmierz(t, ruch) {
     const dt = t - poprzednia;
     poprzednia = ruch ? t : 0;
@@ -479,13 +484,13 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
     probki.sort((a, b) => a - b);
     const typowa = probki[22];
     probki = [];
-    if (proba === 'koniec') return;
-    if (proba) {                                              // nic to nie dało, więc wraca pełna ostrość
-      if (typowa > proba.typowa * .85) ustawGestosc(proba.gestosc);
-      proba = 'koniec';
-    } else if (typowa > 25 && gestosc > 1) {
-      proba = {typowa, gestosc};
-      ustawGestosc(Math.max(1, gestosc * .72));
+    if (proba) {                                              // nic to nie dało, więc wraca, co było
+      if (typowa > proba.typowa * .85) proba.cofnij();
+      proba = null;
+    } else if (typowa > 25) {
+      while (oszczednosci.length && !oszczednosci[0].jest()) oszczednosci.shift();
+      proba = oszczednosci.length ? {typowa, ...oszczednosci.shift()} : null;
+      proba?.wlacz();
     }
   }
   function ustawGestosc(g) { gestosc = g; rozmiar(); }

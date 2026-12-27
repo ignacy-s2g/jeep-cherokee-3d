@@ -36,10 +36,15 @@ async function przegladarka({adres, obce} = {}) {
   return b;
 }
 
-async function otworz(b, adres, {w = 390, h = 844, motyw = 'light', dotyk = w < 900, spokojnie = true, skala = 1, bez3D = false, kontekst, claude = {}} = {}) {
+async function otworz(b, adres, {w = 390, h = 844, motyw = 'light', dotyk = w < 900, spokojnie = true, skala = 1, bez3D = false, litery, kontekst, claude = {}} = {}) {
   const k = kontekst ?? await b.newContext({
     viewport: {width: w, height: h}, deviceScaleFactor: skala, hasTouch: dotyk, isMobile: dotyk,
     colorScheme: motyw, reducedMotion: spokojnie ? 'reduce' : 'no-preference', locale: 'pl-PL',
+  });
+  // Większe litery w ustawieniach telefonu albo przeglądarki to większa czcionka elementu html, zanim strona ruszy.
+  if (litery) await k.route('**/css/app.css', async r => {
+    const o = await r.fetch();
+    await r.fulfill({response: o, body: `${await o.text()}\nhtml{font-size:${litery}px!important}`});
   });
   const s = await k.newPage(), bledy = [];
   s.on('console', m => { if (m.type() === 'error') bledy.push(m.text()); });

@@ -14,12 +14,14 @@
   --sciana:#eef0ec; --lamperia:#86aaa0; --posadzka:#b9b8b1; --linie:#f7f6f1; --brama:#dfe2dc;
   --panel:#ffffff; --tusz:#15201d; --cichy:#53605c; --kreska:#d9dedb; --pole:#e9efec;
   --zolty:#ffc414; --na-zoltym:#1b1a12; --uwaga:#9c2f12; --sprawdz:#1f5a86; --wkrotce:#7a5200; --ok:#1c6a48; --zakladka:#2b4a43; --na-zakladce:#f2f6f4;
+  --szklo:rgba(255,255,255,.72); --blik:rgba(255,255,255,.5);
 }
 :root[data-theme=dark]{
   color-scheme:dark; --noc:1;
   --sciana:#26302d; --lamperia:#35564e; --posadzka:#343633; --linie:#6d6f69; --brama:#2f3a37;
   --panel:#151c1a; --tusz:#eef3f0; --cichy:#a9b5b0; --kreska:#2c3734; --pole:#202a27;
   --zolty:#ffc93a; --na-zoltym:#1b1a12; --uwaga:#ff9d7d; --sprawdz:#9ccbf2; --wkrotce:#ffd166; --ok:#86d6ab; --zakladka:#0e1412; --na-zakladce:#cdd8d3;
+  --szklo:rgba(21,28,26,.7); --blik:rgba(255,255,255,.12);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
@@ -27,18 +29,29 @@
     --sciana:#26302d; --lamperia:#35564e; --posadzka:#343633; --linie:#6d6f69; --brama:#2f3a37;
     --panel:#151c1a; --tusz:#eef3f0; --cichy:#a9b5b0; --kreska:#2c3734; --pole:#202a27;
     --zolty:#ffc93a; --na-zoltym:#1b1a12; --uwaga:#ff9d7d; --sprawdz:#9ccbf2; --wkrotce:#ffd166; --ok:#86d6ab; --zakladka:#0e1412; --na-zakladce:#cdd8d3;
+    --szklo:rgba(21,28,26,.7); --blik:rgba(255,255,255,.12);
   }
 }
 
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--panel);color:var(--tusz);font:400 17px/1.5 Barlow,"Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+/* Litery: 1rem to 17 px, zwykła wielkość tekstu w iPhonie. --l idzie za ustawieniem czytelnika, najwyżej do dwóch razy.
+   Paski i przyciski na scenie rosną mniej, bo miejsca na ekranie nie przybywa. Rozmiar 15 px zapisuje się jako var(--l)*15/17. */
+html{font-size:106.25%}
+@supports (font:-apple-system-body) and (-webkit-touch-callout:none){html{font:-apple-system-body}}
+:root{--l:clamp(15px,1rem,34px)}
+#scena,#zakladki,#powiadomienie,.postep{--l:clamp(15px,1rem,21px);font-size:var(--l)}
+body{margin:0;overflow-wrap:break-word;background:var(--panel);color:var(--tusz);font:400 var(--l)/1.5 Barlow,"Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 button,summary,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--zolty);outline-offset:2px;box-shadow:0 0 0 2px var(--na-zoltym)}
 h1,h2,h3,#widoki button,#przybory button,#metka{font-family:"Barlow Semi Condensed",Barlow,"Arial Narrow",Arial,sans-serif;font-weight:600}
+/* Im większe litery, tym ciaśniej stoją. Małe mają odrobinę więcej światła. */
+h1,:is(#karta,.karta) h2{letter-spacing:-.015em}
+h2,h3,#przebieg strong{letter-spacing:-.005em}
+small,.cicho,.nasze,.zrodlo,.en,#nazwa-lakieru,#zakladki button{letter-spacing:.008em}
 
 /* Układ: na telefonie scena sięga do zakładek, a jej dół przykrywa arkusz z panelem. Na laptopie panel stoi obok.
    --polowa: tyle sceny zakrywa arkusz w położeniu, w którym strona się otwiera. */
@@ -55,10 +68,16 @@ h1,h2,h3,#widoki button,#przybory button,#metka{font-family:"Barlow Semi Condens
 #cel{fill:var(--zolty);stroke:var(--na-zoltym);stroke-width:2}
 
 #scena header{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 16px;pointer-events:none}
-h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;text-wrap:balance;transition:opacity .25s}
+h1{margin:0;font-size:clamp(calc(var(--l)*25/17),6.6vw,40px);line-height:1.05;padding-top:7px;text-wrap:balance;transition:opacity .25s}
 #scena:not([data-widok=nadwozie]) h1,#scena[data-czesc] h1{opacity:0}
 #przybory{flex:none;display:grid;gap:8px;justify-items:end}
-#przybory button{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 9px;border:0;border-radius:22px;background:var(--panel);font-size:17px}
+#przybory button{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 9px;border:0;border-radius:22px;font-size:var(--l)}
+/* Szkło: przez pasek widoków i przyciski na scenie widać auto. Gdy obraz zwalnia, scene.js zdejmuje je atrybutem data-bez-szkla.
+   Rozmycie jest wpisane wprost, bo starsze Safari nie przyjmuje w nim zmiennych. */
+#widoki,#przybory button{background:var(--szklo);box-shadow:inset 0 0 0 1px var(--blik),0 2px 10px -4px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
+#scena[data-bez-szkla]{--szklo:var(--panel);--blik:transparent}
+#scena[data-bez-szkla] :is(#widoki,#przybory button){-webkit-backdrop-filter:none;backdrop-filter:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#scena{--szklo:var(--panel);--blik:transparent}}
 #rentgen[aria-pressed=true]{background:var(--zolty);color:var(--na-zoltym)}
 .probka{width:26px;height:26px;border-radius:50%;background:var(--kolor,#a3161c);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.28),inset 0 6px 8px -4px rgba(255,255,255,.55)}
 
@@ -67,21 +86,21 @@ h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;te
 #uchwyt:active{cursor:grabbing}
 #uchwyt::before{content:"";position:absolute;left:50%;top:22px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--cichy)}
 /* Pod wysokim arkuszem przyciski sceny nie są do użycia, także dla klawiatury i czytnika ekranu. */
-#przybory,#podpowiedz,#widoki{transition:opacity .2s,visibility .2s}
-#scena[data-przykryta] :is(#przybory,#podpowiedz,#widoki){opacity:0;visibility:hidden}
+#podpowiedz,#widoki{transition:opacity .2s,visibility .2s}
+#scena[data-przykryta] :is(#przybory button,#podpowiedz,#widoki){opacity:0;visibility:hidden}
 /* Zwinięty arkusz pokazuje, co jest otwarte, a nie przyciski z dołu karty. */
 :is(#panel,.odchodzi) .akcje{transition:opacity .15s,visibility .15s}
 #arkusz[data-zwiniety] .akcje{opacity:0;visibility:hidden}
 #arkusz[data-zwiniety] #panel{touch-action:none}
 
 #kolory{position:absolute;z-index:3;top:64px;right:16px;width:min(320px,calc(100% - 32px));max-height:calc(100% - 76px);overflow:auto;background:var(--panel);border-radius:14px;padding:14px 16px 12px;box-shadow:0 6px 28px -6px rgba(0,0,0,.45)}
-#kolory h2{margin:0 0 10px;font-size:19px;line-height:1.2}
+#kolory h2{margin:0 0 10px;font-size:calc(var(--l)*19/17);line-height:1.2}
 #probki{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 #probki button{height:48px;border:0;border-radius:10px;background:none;display:grid;place-items:center}
 #probki button[aria-checked=true]{background:var(--zolty)}
 #probki .probka{width:34px;height:34px}
-#nazwa-lakieru{margin:8px 0 2px;color:var(--cichy);font-size:15px}
-#kolory .cicho{margin:6px 0 2px;color:var(--cichy);font-size:15px;line-height:1.4}
+#nazwa-lakieru{margin:8px 0 2px;color:var(--cichy);font-size:calc(var(--l)*15/17)}
+#kolory .cicho{margin:6px 0 2px;color:var(--cichy);font-size:calc(var(--l)*15/17);line-height:1.4}
 .przelacznik{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .przelacznik input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;margin:0;border-radius:14px;background:var(--cichy);position:relative;cursor:pointer}
 .przelacznik input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .18s,width .18s}
@@ -94,9 +113,9 @@ h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;te
 #numery b{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:var(--zolty);color:var(--na-zoltym);box-shadow:0 0 0 2.5px var(--na-zoltym);font:600 18px/30px "Barlow Semi Condensed",Barlow,Arial,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s,scale .2s}
 #numery b.widac{opacity:1}
 #numery b.wcisniety{scale:1.25}
-#metka{position:absolute;left:0;top:0;pointer-events:none;background:var(--zolty);color:var(--na-zoltym);padding:5px 11px 6px;border-radius:5px;font-size:18px;line-height:1.2;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
+#metka{position:absolute;left:0;top:0;pointer-events:none;background:var(--zolty);color:var(--na-zoltym);padding:5px 11px 6px;border-radius:5px;font-size:calc(var(--l)*18/17);line-height:1.2;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
 #metka.sama{background:var(--panel);color:var(--tusz)}
-#podpowiedz{margin:5px 0 0;max-width:24ch;font-size:16px;line-height:1.35}
+#podpowiedz{margin:5px 0 0;max-width:24ch;font-size:calc(var(--l)*16/17);line-height:1.35}
 
 #postep{position:absolute;left:16px;right:16px;bottom:calc(var(--polowa) + 82px);display:grid;gap:8px;font-weight:500}
 #postep i{display:block;height:8px;border-radius:4px;background:rgba(21,32,29,.22);overflow:hidden}
@@ -105,42 +124,43 @@ h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;te
 #postep.blad i{display:none}
 
 /* Widoki auta leżą nad krawędzią arkusza i jadą razem z nim. */
-#widoki{position:absolute;left:50%;bottom:calc(var(--polowa) + 16px);transform:translateX(-50%);display:flex;padding:3px;border-radius:25px;background:var(--panel)}
-#widoki button{min-height:44px;padding:0 17px;border:0;border-radius:22px;background:none;font-size:18px}
+#widoki{position:absolute;left:50%;bottom:calc(var(--polowa) + 16px);transform:translateX(-50%);display:flex;padding:3px;border-radius:25px}
+#widoki button{min-height:44px;padding:0 17px;border:0;border-radius:22px;background:none;font-size:calc(var(--l)*18/17)}
 #widoki button[aria-pressed=true]{background:var(--tusz);color:var(--panel)}
 
 /* W środku arkusza leży panel, a w czasie przejścia także warstwy z tym, co odchodzi. Porusza nimi przejscia.js. */
 #srodek{--brzeg:16px;flex:1;min-height:0;position:relative;isolation:isolate;overflow:hidden;overflow:clip}
-#panel,.odchodzi{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(var(--brzeg),env(safe-area-inset-right,0px)) 0 max(var(--brzeg),env(safe-area-inset-left,0px));outline:0}
+#panel,.odchodzi{container-type:inline-size;position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(var(--brzeg),env(safe-area-inset-right,0px)) 0 max(var(--brzeg),env(safe-area-inset-left,0px));outline:0}
 .odchodzi{pointer-events:none}
 /* Tło tylko w ruchu i tylko jako gradient: z jednolitym kolorem na przewijanym panelu Chromium przestaje rysować scenę 3D. */
 #srodek[data-ruch]>*{will-change:translate,opacity;background:linear-gradient(var(--panel) 0 0)}
 .brzeg{box-shadow:-1px 0 0 var(--kreska),-12px 0 28px -8px rgba(0,0,0,.3)}
 :is(#panel,.odchodzi)>*{padding-bottom:28px}
-#lista h2+p{margin:0 0 6px;color:var(--cichy);font-size:16px;line-height:1.4}
+#lista h2+p{margin:0 0 6px;color:var(--cichy);font-size:calc(var(--l)*16/17);line-height:1.4}
 #lista ul{list-style:none;margin:0;padding:0}
 #lista li+li{border-top:1px solid var(--kreska)}
 #lista li button{width:100%;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border:0;background:none;text-align:left;line-height:1.3}
 #lista li span{font-weight:500}
-#lista li small{flex:0 1 46%;text-align:right;font-size:15px;color:var(--cichy)}
+#lista li small{flex:0 1 46%;text-align:right;font-size:calc(var(--l)*15/17);color:var(--cichy)}
 @media (hover:hover){#lista li button:hover span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--zolty)}}
 
 /* Zakładki: na telefonie na dole, na laptopie nad panelem. */
 #zakladki{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border-top:1px solid var(--kreska);padding:0 max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px))}
-#zakladki button{position:relative;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 4px 4px;border:0;background:none;color:var(--cichy);font-size:15px;line-height:1.2;font-weight:500}
+#zakladki button{position:relative;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 4px 4px;border:0;background:none;color:var(--cichy);font-size:calc(var(--l)*15/17);line-height:1.2;font-weight:500}
+#zakladki svg{flex:none}
 #zakladki [aria-current]{color:var(--tusz);font-weight:600}
 #zakladki [aria-current]::before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:4px;border-radius:0 0 4px 4px;background:var(--zolty)}
 
 /* Wiersze zadań. Numer wygląda tak samo jak pinezka na aucie. */
-:is(#panel,.odchodzi) h2{margin:22px 0 2px;font-size:22px;line-height:1.15}
+:is(#panel,.odchodzi) h2{margin:22px 0 2px;font-size:calc(var(--l)*22/17);line-height:1.15}
 #teraz h2{margin-top:2px}
 :is(#panel,.odchodzi) section>p{margin:0 0 6px;max-width:62ch}
 .zadania{list-style:none;margin:0;padding:0}
 .zadania li+li{border-top:1px solid var(--kreska)}
 .zadania button{width:100%;min-height:58px;display:flex;align-items:center;gap:13px;padding:8px 0;border:0;background:none;text-align:left;font-weight:500;line-height:1.3}
-.zadania small,.stan small{display:block;font-size:15px;font-weight:400;color:var(--cichy)}
+.zadania small,.stan small{display:block;font-size:calc(var(--l)*15/17);font-weight:400;color:var(--cichy)}
 .zadania small b,.stan small b{font-weight:600;color:var(--tusz)}
-.numer{flex:none;width:30px;height:30px;border-radius:50%;background:var(--zolty);color:var(--na-zoltym);box-shadow:inset 0 0 0 2.5px var(--na-zoltym);font:600 18px/30px "Barlow Semi Condensed",Barlow,Arial,sans-serif;text-align:center}
+.numer{--d:min(calc(var(--l)*30/17),44px);flex:none;width:var(--d);height:var(--d);border-radius:50%;background:var(--zolty);color:var(--na-zoltym);box-shadow:inset 0 0 0 2.5px var(--na-zoltym);font:600 calc(var(--d)*.6)/var(--d) "Barlow Semi Condensed",Barlow,Arial,sans-serif;text-align:center}
 .znak{flex:none;width:12px;height:12px;border-radius:50%;background:var(--cichy)}
 .znak[data-status=zalegle]{background:var(--uwaga)}
 .znak[data-status=sprawdz]{background:none;box-shadow:inset 0 0 0 3px var(--sprawdz)}
@@ -151,9 +171,9 @@ small b[data-status=sprawdz]{color:var(--sprawdz)}
 small b[data-status=wkrotce]{color:var(--wkrotce)}
 small b[data-status=ok]{color:var(--ok)}
 @media (hover:hover){.zadania button:hover span,.dalej:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--zolty)}.zadania button:hover small{text-decoration:none}}
-.dalej{display:block;width:100%;min-height:48px;padding:0;border:0;border-top:1px solid var(--kreska);background:none;text-align:left;font-weight:600}
-.dalej::after{content:"";float:right;width:9px;height:9px;margin:9px 5px 0 0;border:solid var(--cichy);border-width:2.4px 2.4px 0 0;transform:rotate(45deg)}
-.odnosnik{min-height:44px;padding:0 4px;border:0;background:none;font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--zolty)}
+.dalej{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:48px;padding:0;border:0;border-top:1px solid var(--kreska);background:none;text-align:left;font-weight:600}
+.dalej::after{content:"";flex:none;width:9px;height:9px;margin:1.5px 5px 0 0;border:solid var(--cichy);border-width:2.4px 2.4px 0 0;transform:rotate(45deg)}
+.odnosnik{min-height:44px;padding:0 4px;border:0;background:none;font-weight:500;text-align:left;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--zolty)}
 #kalendarz .odnosnik{padding:0}
 .nawyki{list-style:none;margin:0;padding:0;max-width:62ch}
 .nawyki li{padding:6px 0}
@@ -163,31 +183,34 @@ small b[data-status=ok]{color:var(--ok)}
 
 /* Karta: część, zadanie, formularz albo krok przewodnika. */
 
-#wroc{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px 0 0;border:0;background:none;color:var(--cichy);font-weight:500}
-:is(#karta,.karta) h2{margin:2px 0 6px;font-size:clamp(27px,7vw,33px);line-height:1.08;outline:0;box-shadow:none}
-:is(#karta,.karta) .en{margin:-2px 0 14px;color:var(--cichy);font-size:15px}
-:is(#karta,.karta) h3{margin:20px 0 3px;font-size:19px;line-height:1.25}
+#wroc{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px 0 0;border:0;background:none;color:var(--cichy);font-weight:500;line-height:1.3;text-align:left}
+#wroc svg{--d:min(calc(var(--l)*22/17),30px);flex:none;width:var(--d);height:var(--d)}
+/* 14.5cqi: przy większych literach najdłuższe słowo w tytule nadal mieści się w panelu. */
+:is(#karta,.karta) h2{--t:clamp(calc(var(--l)*27/17),7vw,calc(var(--l)*33/17));margin:2px 0 6px;font-size:var(--t);line-height:1.08;outline:0;box-shadow:none}
+@supports (width:1cqi){:is(#karta,.karta) h2{font-size:min(var(--t),14.5cqi)}}
+:is(#karta,.karta) .en{margin:-2px 0 14px;color:var(--cichy);font-size:calc(var(--l)*15/17)}
+:is(#karta,.karta) h3{margin:20px 0 3px;font-size:calc(var(--l)*19/17);line-height:1.25}
 :is(#karta,.karta) p{margin:0;max-width:62ch}
 :is(#karta,.karta) p+p:not([class]){margin-top:10px}
 .ukryte{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .kroki{margin:4px 0 0;padding:0;list-style:none;counter-reset:k;max-width:62ch}
-.kroki li{counter-increment:k;position:relative;padding:5px 0 5px 34px}
-.kroki li::before{content:counter(k);position:absolute;left:0;top:6px;width:23px;height:23px;border-radius:50%;background:var(--pole);font:600 15px/23px Barlow,Arial,sans-serif;text-align:center}
+.kroki li{counter-increment:k;position:relative;padding:5px 0 5px calc(var(--l)*2)}
+.kroki li::before{content:counter(k);position:absolute;left:0;top:6px;--d:calc(var(--l)*23/17);width:var(--d);height:var(--d);border-radius:50%;background:var(--pole);font:600 calc(var(--l)*15/17)/var(--d) Barlow,Arial,sans-serif;text-align:center}
 .uwaga{margin-top:18px;padding:12px 14px;background:var(--pole);border-radius:10px;max-width:64ch}
 :is(#karta,.karta) .uwaga h3{margin:0 0 2px;color:var(--uwaga)}
-.nasze{color:var(--cichy);font-size:15px}
-:is(#panel,.odchodzi) .zrodlo{margin-top:18px;color:var(--cichy);font-size:15px;max-width:62ch}
+.nasze{color:var(--cichy);font-size:calc(var(--l)*15/17)}
+:is(#panel,.odchodzi) .zrodlo{margin-top:18px;color:var(--cichy);font-size:calc(var(--l)*15/17);max-width:62ch}
 .stan{display:flex;align-items:baseline;gap:9px;margin-bottom:10px!important}
-.stan small{font-size:16px}
+.stan small{font-size:calc(var(--l)*16/17)}
 .proste{margin:4px 0 0;padding-left:20px;max-width:62ch}
-.proste small{color:var(--cichy);font-size:15px}
+.proste small{color:var(--cichy);font-size:calc(var(--l)*15/17)}
 .fakty,.dane{margin:12px 0 0;max-width:62ch}
 .dane{margin-top:4px}
 .fakty>div,.dane>div{display:grid;grid-template-columns:minmax(86px,30%) 1fr;gap:14px;padding:5px 0}
 .dane>div{grid-template-columns:1fr 1fr;padding:8px 0;border-top:1px solid var(--kreska)}
 .fakty dt,.dane dt{color:var(--cichy)}
 .fakty dd,.dane dd{margin:0;font-weight:500}
-.dane small{display:block;font-size:15px;font-weight:400;color:var(--cichy)}
+.dane small{display:block;font-size:calc(var(--l)*15/17);font-weight:400;color:var(--cichy)}
 .czesci{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .czesci button{min-height:44px;padding:0 15px;border:0;border-radius:22px;background:var(--pole);font-weight:500}
 .czesci [aria-pressed=true]{background:var(--tusz);color:var(--panel)}
@@ -200,11 +223,11 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:500;cursor:p
 
 /* Przewodnik i formularze. Główny przycisk zostaje na dole panelu, żeby kciuk go nie szukał. */
 .postep{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,44px);list-style:none;margin:0 0 4px;padding:0}
-.postep button{width:100%;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;font:600 16px/1 "Barlow Semi Condensed",Barlow,Arial,sans-serif;color:var(--cichy)}
+.postep button{width:100%;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;font:600 calc(var(--l)*16/17)/1 "Barlow Semi Condensed",Barlow,Arial,sans-serif;color:var(--cichy)}
 .postep button::before{content:"";position:absolute;left:calc(50% - 15px);top:7px;width:30px;height:30px;border-radius:50%;background:var(--pole);z-index:-1}
 .postep li{position:relative;z-index:0}
 .postep [data-wynik=ok]{color:var(--ok)}
-.postep [data-wynik=uwaga]{color:var(--uwaga);font-size:20px}
+.postep [data-wynik=uwaga]{color:var(--uwaga);font-size:calc(var(--l)*20/17)}
 .postep [aria-current]{color:var(--na-zoltym)}
 .postep [aria-current]::before{background:var(--zolty);box-shadow:inset 0 0 0 2.5px var(--na-zoltym)}
 :is(#karta,.karta) .dawna{margin:0 0 6px;padding:9px 13px;background:var(--pole);border-radius:10px}
@@ -214,11 +237,11 @@ form .pole,.widok>.pole,.widok>.obok{margin-top:14px}
 .pole label:not(.drugi){display:block;margin-bottom:5px;font-weight:500}
 .wejscie{display:flex;align-items:center;gap:10px}
 .wejscie span{flex:none}
-.wejscie input,.wejscie textarea,select{width:100%;min-height:50px;padding:0 14px;border:2px solid var(--cichy);border-radius:10px;background:var(--panel);font-size:18px}
-.wejscie input[inputmode]{max-width:210px;font-size:21px;font-weight:600}
+.wejscie input,.wejscie textarea,select{width:100%;min-height:50px;padding:0 14px;border:2px solid var(--cichy);border-radius:10px;background:var(--panel);font-size:max(16px,calc(var(--l)*18/17))}
+.wejscie input[inputmode]{max-width:calc(var(--l)*210/17);font-size:max(16px,calc(var(--l)*21/17));font-weight:600}
 .wejscie input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
 .wejscie textarea{padding:10px 14px;line-height:1.4;resize:vertical}
-select{appearance:none;-webkit-appearance:none;padding-right:34px;background:var(--panel) linear-gradient(45deg,transparent 50%,var(--cichy) 50%) calc(100% - 17px) 21px/7px 7px no-repeat,linear-gradient(-45deg,transparent 50%,var(--cichy) 50%) calc(100% - 11px) 21px/7px 7px no-repeat;background-color:var(--panel)}
+select{appearance:none;-webkit-appearance:none;padding-right:34px;background:var(--panel) linear-gradient(45deg,transparent 50%,var(--cichy) 50%) calc(100% - 17px) calc(50% + 1.5px)/7px 7px no-repeat,linear-gradient(-45deg,transparent 50%,var(--cichy) 50%) calc(100% - 11px) calc(50% + 1.5px)/7px 7px no-repeat;background-color:var(--panel)}
 .obok{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 form .obok .pole{margin-top:14px}
 .obok+.cicho,.wybor+.cicho{margin-top:8px!important}
@@ -250,13 +273,13 @@ label.drugi:has(+:focus-visible){outline:3px solid var(--zolty);outline-offset:2
 .glowny:disabled,.drugi:disabled{opacity:.45;cursor:default}
 .przyciski{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .widok>.drugi{margin-top:12px}
-.cicho{color:var(--cichy);font-size:15px;line-height:1.4}
+.cicho{color:var(--cichy);font-size:calc(var(--l)*15/17);line-height:1.4}
 [role=status]:empty{display:none}
 
 /* Wciśnięcie widać od razu (nacisk.js), a po puszczeniu gaśnie. Wiersz ciemnieje na całą szerokość panelu, przycisk lekko się cofa, sam napis blednie. */
 :is(.zadania button,#lista button,.dalej){transition:background-color .3s,box-shadow .3s}
 :is(.zadania button,#lista button,.dalej).wcisniety{background-color:var(--pole);box-shadow:calc(0px - var(--brzeg)) 0 0 var(--pole),var(--brzeg) 0 0 var(--pole)}
-:is(.glowny,.drugi,.czesci button,.wybor span,#przybory button,#probki button,.postep button,.zdjecia button){transition:scale .25s,opacity .25s}
+:is(.glowny,.drugi,.czesci button,.wybor span,#przybory button,#probki button,.postep button,.zdjecia button){transition:scale .25s,opacity .25s,visibility .25s}
 :is(.glowny,.drugi,.czesci button,#przybory button).wcisniety,.wybor .wcisniety span{scale:.97}
 :is(#probki button,.postep button,.zdjecia button).wcisniety{scale:.88}
 :is(.odnosnik,#wroc,#widoki button,#zakladki button,#powiadomienie button,summary){transition:opacity .25s}
@@ -268,7 +291,8 @@ label.drugi:has(+:focus-visible){outline:3px solid var(--zolty);outline-offset:2
 #przebieg{padding:12px 0 10px;border-top:1px solid var(--kreska)}
 #przebieg .wiersz{display:flex;align-items:center;justify-content:space-between;gap:14px}
 #przebieg .wiersz p{margin:0;line-height:1.35}
-#przebieg strong{font:600 23px/1.2 "Barlow Semi Condensed",Barlow,Arial,sans-serif}
+#przebieg .wiersz button{flex:none}
+#przebieg strong{font:600 calc(var(--l)*23/17)/1.2 "Barlow Semi Condensed",Barlow,Arial,sans-serif}
 #przebieg form{margin-top:12px;padding:2px 16px 16px;background:var(--pole);border-radius:12px}
 #przebieg form .drugi{background:none}
 #przebieg-stan{margin:10px 0 0;line-height:1.4}
@@ -277,6 +301,17 @@ label.drugi:has(+:focus-visible){outline:3px solid var(--zolty);outline-offset:2
 #powiadomienie:empty{display:none}
 #powiadomienie span{padding:9px 8px 9px 0}
 #powiadomienie button{flex:none;min-height:44px;padding:0 10px;border:0;background:none;font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+
+/* Gdy litery są duże względem panelu, to, co stało obok siebie, schodzi pod spód. 1em to tutaj zwykła litera panelu, więc przy 17 px reguły działają dopiero w bardzo wąskim oknie. */
+@container (max-width:17em){
+  .obok,.serwisy li{grid-template-columns:minmax(0,1fr)}
+}
+@container (max-width:15em){
+  :is(.fakty,.dane)>div{grid-template-columns:minmax(0,1fr);gap:0}
+  #lista li button{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+  #lista li small{flex:none;text-align:left}
+  #przebieg .wiersz{flex-wrap:wrap}
+}
 
 @media (min-width:900px),(min-width:640px) and (max-height:560px){
   #app{grid-template:"scena zakladki" auto "scena panel" minmax(0,1fr)/minmax(0,1fr) clamp(320px,31vw,440px)}
@@ -287,28 +322,41 @@ label.drugi:has(+:focus-visible){outline:3px solid var(--zolty);outline-offset:2
   #widoki{bottom:10px}
   #teraz h2,.zaproszenie{margin-top:14px}
   .widok{padding-top:6px}
-  #zakladki{border-top:0;border-bottom:1px solid var(--kreska);padding:0 max(8px,env(safe-area-inset-right,0px)) 0 8px}
-  #zakladki button{flex-direction:row;gap:7px;font-size:17px}
+  #zakladki{--l:clamp(15px,1rem,18px);border-top:0;border-bottom:1px solid var(--kreska);padding:0 max(8px,env(safe-area-inset-right,0px)) 0 8px}
+  #zakladki button{flex-direction:row;gap:7px;font-size:var(--l)}
   #zakladki [aria-current]::before{top:auto;bottom:-1px;border-radius:4px 4px 0 0}
 }
 @media (min-width:900px){
   #widoki{bottom:20px}
   #widoki button{padding:0 24px}
   #zakladki{padding-inline:18px}
-  #srodek{--brzeg:26px}
+  /* W najwęższym oknie margines ustępuje, żeby osiem kroków przewodnika dalej dało się trafić. */
+  #srodek{--brzeg:clamp(16px,15.5vw - 144px,26px)}
   #scena header{padding:22px 26px}
-  h1{font-size:40px;padding-top:2px}
+  h1{font-size:calc(var(--l)*40/17);padding-top:2px}
   #kolory{top:74px;right:26px}
   #podpowiedz{max-width:none}
-  #metka{font-size:20px}
+  #metka{font-size:calc(var(--l)*20/17)}
 }
 @media (max-height:560px) and (max-width:899px){
-  h1{font-size:25px}
-  #widoki button{font-size:17px}
+  h1{font-size:calc(var(--l)*25/17)}
+  #widoki button{font-size:var(--l)}
 }
 /* Ograniczony ruch: nic się nie przesuwa ani nie rośnie, zostaje samo przenikanie i zmiana koloru. */
 @media (prefers-reduced-motion:reduce){
   /* Arkusz staje na górze od razu, więc to, co przykrywa, też znika od razu. */
-  .przelacznik input::after,#scena[data-przykryta] :is(#przybory,#podpowiedz,#widoki){transition:none}
+  .przelacznik input::after,#scena[data-przykryta] :is(#przybory button,#podpowiedz,#widoki){transition:none}
   :is(.glowny,.drugi,.czesci button,#przybory button,#probki button,.postep button,.zdjecia button).wcisniety,.wybor .wcisniety span{scale:none;opacity:.7}
 }
+/* Mniej przezroczystości i większy kontrast: pełne tła. Safari zna tylko to drugie ustawienie. */
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  #scena{--szklo:var(--panel);--blik:transparent}
+  #scena :is(#widoki,#przybory button){-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+/* Większy kontrast: drugi plan ma kolor zwykłego tekstu, a pola i przyciski wyraźną obwódkę. Cień zamiast ramki nic nie przesuwa. */
+@media (prefers-contrast:more){
+  :root:root:root{--cichy:var(--tusz);--kreska:#7d8783}
+  :is(.glowny,.drugi,.czesci button,.wybor span,#widoki,#przybory button,#kolory,.uwaga,.zaproszenie,.powiedz blockquote,.dawna,#przebieg form):not(:focus-visible){box-shadow:inset 0 0 0 1.5px var(--tusz)}
+  :root[data-theme=light]{--uwaga:#7d230b;--wkrotce:#5f4000;--ok:#0f5236;--sprawdz:#174a70}
+}
+@media (prefers-contrast:more) and (prefers-color-scheme:light){:root:not([data-theme=dark]){--uwaga:#7d230b;--wkrotce:#5f4000;--ok:#0f5236;--sprawdz:#174a70}}

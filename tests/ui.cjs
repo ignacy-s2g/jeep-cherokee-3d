@@ -26,8 +26,9 @@ async function dotknij(s, x, y) {      // współrzędne względem sceny
   await spokoj(s);
 }
 
-async function uklad(s, opis) {
-  const u = await s.evaluate(() => {
+async function uklad(s, opis, prog = 4.5) {
+  await s.waitForFunction(() => !document.querySelector('.odchodzi'));      // sprawdzamy to, co zostaje, a nie warstwę w trakcie znikania
+  const u = await s.evaluate(prog => {
     const widac = e => e.offsetParent !== null && e.getBoundingClientRect().width > 0;
     return {
       szerzej: document.documentElement.scrollWidth - innerWidth,
@@ -38,17 +39,22 @@ async function uklad(s, opis) {
         .filter(([, r, min]) => r.width < min || r.height < 44).map(([n, r]) => `${n} ${r.width | 0}×${r.height | 0}`),
       slabe: [...new Set([...document.querySelectorAll('#panel *, #widoki *, #przybory *, #kolory *, #powiadomienie *')].filter(e => widac(e) && !e.closest('[disabled], .ukryte') && [...e.childNodes].some(w => w.nodeType === 3 && w.data.trim())).map(e => {
         const c = getComputedStyle(e), px = parseFloat(c.fontSize), duzy = px >= 24 || (px >= 18.66 && Number(c.fontWeight) >= 700);
-        let tlo = e;
-        const kolorTla = x => ['::before', null].map(czego => getComputedStyle(x, czego)).filter(w => w.content !== 'none').map(w => w.backgroundColor).find(k => !/, 0\)$|transparent/.test(k));
-        while (tlo && !kolorTla(tlo)) tlo = tlo.parentElement;
-        const jasnosc = k => k.match(/[\d.]+/g).slice(0, 3).map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4).reduce((s, n, i) => s + n * [.2126, .7152, .0722][i], 0);
-        const [a, b] = [c.color, kolorTla(tlo ?? document.body)].map(jasnosc).sort((x, y) => y - x), k = (a + .05) / (b + .05);
-        return k < (duzy ? 3 : 4.5) && `${e.textContent.trim().slice(0, 24)} ${k.toFixed(1)}`;
+        // Warstwy tła od tekstu w głąb, aż do pierwszej pełnej. Pod szkłem na scenie może być wszystko, więc liczy się gorsze z czerni i bieli.
+        const barwa = k => { const [r, g, b, a = 1] = k.match(/[\d.]+/g).map(Number); return [r, g, b, a]; }, warstwy = [];
+        for (let x = e; x && x.id !== 'scena' && warstwy.at(-1)?.[3] !== 1; x = x.parentElement)
+          warstwy.push(...['::before', null].map(czego => getComputedStyle(x, czego)).filter(w => w.content !== 'none').map(w => barwa(w.backgroundColor)).filter(w => w[3]));
+        const naloz = (spod, [r, g, b, a]) => [r, g, b].map((n, i) => n * a + spod[i] * (1 - a));
+        const jasnosc = k => k.map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4).reduce((s, n, i) => s + n * [.2126, .7152, .0722][i], 0);
+        const k = Math.min(...[[0, 0, 0], [255, 255, 255]].map(spod => {
+          const tlo = warstwy.reduceRight(naloz, spod), [a, b] = [naloz(tlo, barwa(c.color)), tlo].map(jasnosc).sort((x, y) => y - x);
+          return (a + .05) / (b + .05);
+        }));
+        return k < (duzy ? prog * 2 / 3 : prog) && `${e.textContent.trim().slice(0, 24)} ${k.toFixed(1)}`;
       }).filter(Boolean))],
-      uciete: [...document.querySelectorAll('#panel *, #widoki button')].filter(e => widac(e) && !e.matches('[type=file], .ukryte') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')
-        .map(e => e.textContent.trim().slice(0, 30)),
+      uciete: [...document.querySelectorAll('#panel *, #widoki button, #przybory *, #tytul *, #kolory *, #zakladki *, #powiadomienie *, #metka')].filter(e => widac(e) && !e.matches('[type=file], .ukryte') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')
+        .map(e => e.textContent.trim().slice(0, 30) || e.id),
     };
-  });
+  }, prog);
   sprawdz(`${opis}: strona nie wychodzi na boki`, u.szerzej <= 0, `o ${u.szerzej} px`);
   sprawdz(`${opis}: przewija się tylko panel, nie cała strona`, u.wyzej <= 0, `o ${u.wyzej} px`);
   sprawdz(`${opis}: cele dotyku mają co najmniej 44 px`, !u.male.length, u.male.join(', '));
@@ -319,9 +325,25 @@ async function drobne(b, srv) {
   sprawdz('w app/ są tylko pliki, które Claude poda', !obcyTyp.length, obcyTyp.join(', '));
 }
 
-// Każdy rodzaj ekranu w pozostałych rozmiarach i w ciemnym motywie.
-async function rozmiary(b, srv) {
-  for (const [w, h, motyw] of [[360, 640, 'light'], [390, 844, 'dark'], [700, 900, 'light'], [844, 390, 'dark'], [1440, 900, 'dark']]) {
+// Każdy rodzaj ekranu panelu po kolei, na przykładowych danych. `krok` klika podane miejsca i sprawdza układ.
+async function obejdz(s, krok) {
+  await s.waitForSelector('#teraz .zadania');
+  await krok('uwaga', '#teraz [data-uwaga]');
+  await krok('zadania', '[data-zakladka=zadania]');
+  await krok('karta zadania', '#zadania [data-zadanie=olej]');
+  await krok('zrobione', '#karta .akcje .glowny');
+  await krok('po zapisie', '#karta form .glowny');
+  await krok('przewodnik', '#zadania [data-zadanie=kontrola]', '#karta .akcje .glowny');
+  await krok('pisanie uwagi', '#karta .akcje .drugi');
+  await krok('historia', '[data-zakladka=historia]');
+  await krok('wpis', '[data-wpis=k1]');
+  await krok('dane auta', '[data-zakladka=auto]', '[data-zakladka=auto]', '[data-k=dane]');
+  await krok('wyposażenie', '[data-k=zmien-3]');
+}
+
+// Scena i karta części w pozostałych rozmiarach i w ciemnym motywie.
+const rozmiary = (...lista) => async (b, srv) => {
+  for (const [w, h, motyw] of lista) {
     const {s, k, bledy} = await otworz(b, srv.adres, {w, h, motyw, claude: {baza: przyklad()}}), nazwa = `${w}×${h} ${motyw}`;
     await uklad(s, nazwa);
     await s.click('#lista [data-czesc="bagnet_skrzyni"]');
@@ -334,21 +356,12 @@ async function rozmiary(b, srv) {
     sprawdz(`${nazwa}: konsola bez błędów`, !bledy.length, bledy.slice(0, 3).join(' | '));
     await k.close();
   }
+};
+const rozmiary_a = rozmiary([360, 640, 'light'], [390, 844, 'dark'], [700, 900, 'light']), rozmiary_b = rozmiary([844, 390, 'dark'], [1440, 900, 'dark']);
+async function rozmiary_c(b, srv) {
   for (const [w, h, motyw] of [[360, 640, 'dark'], [390, 844, 'light'], [844, 390, 'light'], [1440, 900, 'light'], [1440, 900, 'dark']]) {
-    const {s, k} = await otworz(b, srv.adres, {w, h, motyw, bez3D: true, claude: {baza: przyklad()}}), nazwa = `${w}×${h} ${motyw}`;
-    const krok = async (opis, ...cele) => { for (const c of cele) await s.click(c); await uklad(s, `${nazwa}, ${opis}`); };
-    await s.waitForSelector('#teraz .zadania');
-    await krok('uwaga', '#teraz [data-uwaga]');
-    await krok('zadania', '[data-zakladka=zadania]');
-    await krok('karta zadania', '#zadania [data-zadanie=olej]');
-    await krok('zrobione', '#karta .akcje .glowny');
-    await krok('po zapisie', '#karta form .glowny');
-    await krok('przewodnik', '#zadania [data-zadanie=kontrola]', '#karta .akcje .glowny');
-    await krok('pisanie uwagi', '#karta .akcje .drugi');
-    await krok('historia', '[data-zakladka=historia]');
-    await krok('wpis', '[data-wpis=k1]');
-    await krok('dane auta', '[data-zakladka=auto]', '[data-zakladka=auto]', '[data-k=dane]');
-    await krok('wyposażenie', '[data-k=zmien-3]');
+    const {s, k} = await otworz(b, srv.adres, {w, h, motyw, bez3D: true, claude: {baza: przyklad()}});
+    await obejdz(s, async (opis, ...cele) => { for (const c of cele) await s.click(c); await uklad(s, `${w}×${h} ${motyw}, ${opis}`); });
     await k.close();
   }
 }
@@ -381,7 +394,7 @@ async function numery(b, srv) {
   await k.close();
 }
 
-const ekrany = require('./ekrany.cjs')({sprawdz, stan}), gesty = require('./gesty.cjs')({sprawdz}), arkusz = require('./arkusz.cjs')({sprawdz, uklad}), kartyWRuchu = require('./karty.cjs')({sprawdz});
+const ekrany = require('./ekrany.cjs')({sprawdz, stan}), gesty = require('./gesty.cjs')({sprawdz}), arkusz = require('./arkusz.cjs')({sprawdz, uklad}), kartyWRuchu = require('./karty.cjs')({sprawdz}), litery = require('./litery.cjs')({sprawdz, uklad, obejdz});
 const kolejno = (...lista) => async (b, srv) => { for (const f of lista) await f(b, srv); };
 const ekrany_a = kolejno(ekrany.start, ekrany.przebieg), ekrany_b = ekrany.zrobione, ekrany_c = kolejno(ekrany.dwaokna, ekrany.historia), ekrany_d = kolejno(ekrany.bezzapisu, ekrany.nawigacja);
 
@@ -389,7 +402,7 @@ const CZESCI = {
   telefon: (b, srv) => karty(b, srv, 'telefon', 0), telefon2: (b, srv) => karty(b, srv, 'telefon', 1),
   laptop: (b, srv) => karty(b, srv, 'laptop', 0), laptop2: (b, srv) => karty(b, srv, 'laptop', 1),
   przeglad_telefon: (b, srv) => przeglad(b, srv, 'telefon', {}), przeglad_laptop: (b, srv) => przeglad(b, srv, 'laptop', {baza: przyklad()}), numery,
-  drobne, rozmiary, ekrany_a, ekrany_b, ekrany_c, ekrany_d, przewodnik: ekrany.przewodnik, ...gesty, ...arkusz, ...kartyWRuchu,
+  drobne, rozmiary_a, rozmiary_b, rozmiary_c, ekrany_a, ekrany_b, ekrany_c, ekrany_d, przewodnik: ekrany.przewodnik, ...gesty, ...arkusz, ...kartyWRuchu, ...litery,
 };
 
 async function jedna(nazwa) {
