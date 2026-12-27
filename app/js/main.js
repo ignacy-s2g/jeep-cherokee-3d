@@ -141,7 +141,7 @@ try {
   const {stworzScene} = await import('./scene.js');
   scena = await stworzScene({
     canvas: $('plotno'),
-    nakladka: {kropki: $('kropki'), metka: $('metka'), odnosnik: $('odnosnik'), cel: $('cel'), przycisk: $('przybory'), pasek: $('widoki')},
+    nakladka: {kropki: $('kropki'), numery: $('numery'), metka: $('metka'), odnosnik: $('odnosnik'), cel: $('cel'), przycisk: $('przybory'), pasek: $('widoki')},
     dane,
     naWybor: (id, obiekt) => pokazCzesc(id, obiekt),
     naNazwe: obiekt => { if (/^maska/.test(obiekt)) pokazWidok(widok === 'silnik' ? 'nadwozie' : 'silnik'); },

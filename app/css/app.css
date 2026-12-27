@@ -74,6 +74,8 @@ h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;te
 
 #kropki i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--zolty);box-shadow:0 0 0 2px var(--na-zoltym);pointer-events:none;opacity:0;transition:opacity .2s}
 #kropki i.widac{opacity:1}
+#numery b{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:var(--zolty);color:var(--na-zoltym);box-shadow:0 0 0 2.5px var(--na-zoltym);font:600 18px/30px "Barlow Semi Condensed",Barlow,Arial,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+#numery b.widac{opacity:1}
 #metka{position:absolute;left:0;top:0;pointer-events:none;background:var(--zolty);color:var(--na-zoltym);padding:5px 11px 6px;border-radius:5px;font-size:18px;line-height:1.2;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
 #metka.sama{background:var(--panel);color:var(--tusz)}
 #podpowiedz{margin:5px 0 0;max-width:24ch;font-size:16px;line-height:1.35}

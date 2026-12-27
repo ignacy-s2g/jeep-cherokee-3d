@@ -458,6 +458,17 @@
       "strony": [171]
     }
   ],
+  "miejsca": [
+    {"id": "progi", "nazwa": "Próg", "obiekty": ["prog_L"], "widok": "nadwozie", "kamera": [70, 3, 2.9]},
+    {"id": "blotniki", "nazwa": "Krawędź nadkola", "obiekty": ["blotnik_tyl_L"], "widok": "nadwozie", "kamera": [116, 5, 2.6], "punkt": [0.8, 0.72, -2.2]},
+    {"id": "podloga", "nazwa": "Podłoga i podłużnice", "obiekty": ["podloga"], "widok": "spod", "kamera": [38, -48, 4.4]},
+    {"id": "zamki", "nazwa": "Zamek drzwi", "obiekty": ["klamka_przod_L"], "widok": "nadwozie", "kamera": [80, 8, 1.5]},
+    {"id": "zapas", "nazwa": "Koło zapasowe w bagażniku", "obiekty": ["klapa"], "widok": "nadwozie", "kamera": [152, 12, 2.8], "punkt": [0, 1.0, -3.3]},
+    {"id": "tabliczka", "nazwa": "Tabliczka z kodem lakieru", "obiekty": ["komora_blachy"], "bezObrysu": true, "widok": "silnik", "kamera": [-6, 32, 1.4], "punkt": [0.27, 0.97, -0.56]},
+    {"id": "kod_silnika", "nazwa": "Kod na bloku silnika", "obiekty": ["silnik"], "bezObrysu": true, "widok": "silnik", "kamera": [-62, 38, 1.25], "punkt": [-0.14, 0.72, 0.14]},
+    {"id": "zegary", "nazwa": "Zegary", "obiekty": ["wnetrze"], "bezObrysu": true, "widok": "nadwozie", "kamera": [128, 14, 1.7], "punkt": [0.37, 1.04, -0.98]},
+    {"id": "pasy", "nazwa": "Pasy bezpieczeństwa", "obiekty": ["wnetrze"], "bezObrysu": true, "widok": "nadwozie", "kamera": [78, 9, 2.1], "punkt": [0.64, 1.22, -1.52]}
+  ],
   "nazwy": {
     "maska_poszycie": "Maska", "maska_spod": "Maska", "pas_przedni": "Pas przedni", "atrapa": "Grill",
     "blotnik_przod_L": "Lewy przedni błotnik", "blotnik_przod_P": "Prawy przedni błotnik",

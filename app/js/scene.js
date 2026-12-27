@@ -163,7 +163,7 @@ function kontur() {
 
 /* ---------- scena ---------- */
 
-export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naPostep, naUtrate}) {
+export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZadanie, naPostep, naUtrate}) {
   const renderer = new T.WebGLRenderer({canvas, antialias: true, stencil: true, powerPreference: 'high-performance'});
   renderer.toneMapping = T.NeutralToneMapping;
   const scena = new T.Scene();
@@ -195,7 +195,10 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   scena.add(auto);
   auto.updateMatrixWorld(true);
 
-  const czesci = new Map(dane.czesci.map(c => [c.id, c]));
+  // Miejsca to punkty przewodnika bez własnej karty na liście, np. próg albo tabliczka z kodem lakieru.
+  const miejsca = new Set(dane.miejsca ?? []);
+  const czesci = new Map([...dane.czesci, ...miejsca].map(c => [c.id, c]));
+  const klucz = c => miejsca.has(c) ? c.id : c.obiekty[0];
   const czescObiektu = new Map();
   for (const c of dane.czesci) for (const o of c.obiekty) czescObiektu.set(o, c);
   const znane = n => czescObiektu.has(n) || n in dane.nazwy || n === 'tlo';
@@ -235,6 +238,20 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     k.color.copy(m.color);
     return k;
   };
+  // Części z pierwszych zadań lekko się żarzą.
+  const zarzace = new Set(), zarzoneMaterialy = new Map();
+  const zarzacy = m => {
+    if (!m.emissive) return m;
+    if (!zarzoneMaterialy.has(m)) {
+      const k = zPrzygaszeniem(m.clone());
+      k.emissive.set('#ff8a00');
+      k.emissiveIntensity = .42;
+      zarzoneMaterialy.set(m, k);
+    }
+    const k = zarzoneMaterialy.get(m);
+    k.color.copy(m.color);
+    return k;
+  };
   // Zasłonięty kawałek wybranej części prześwituje na żółto, każdy piksel raz.
   const przeswit = new T.MeshBasicMaterial({
     color: '#ffc414', transparent: true, opacity: .55, depthWrite: false, depthFunc: T.GreaterDepth, toneMapped: false,
@@ -261,10 +278,11 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
 
   function ubierz() {
     const odsloniete = stan.czesc?.odslon ?? [];              // np. koła, gdy pokazujemy hamulce
+    const zObrysem = !stan.czesc || stan.czesc.bezObrysu ? null : miejsca.has(stan.czesc) ? stan.czesc.obiekty[0] : stan.cel;
     przeswity.clear();
     for (const s of siatki) {
       const {obiekt, blacha, material} = s.userData;
-      const wybrana = stan.czesc && stan.cel === obiekt;
+      const wybrana = obiekt === zObrysem;
       const duchem = stan.rentgen && blacha || odsloniete.some(o => obiekt.startsWith(o));
       s.visible = !(stan.rentgen && PODLOGA.test(obiekt)) && !(stan.widok === 'spod' && obiekt === 'zaslona');
       s.renderOrder = wybrana ? 2 : 0;
@@ -277,7 +295,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
           p.renderOrder = m === przeswit ? 3 : 4;
           przeswity.add(p);
         }
-      } else s.material = duchem ? duch : material;
+      } else s.material = duchem ? duch : !stan.czesc && zarzace.has(obiekt) ? zarzacy(material) : material;
     }
   }
 
@@ -301,15 +319,18 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     return ile ? suma.divideScalar(ile) : b.getCenter(suma);
   }
   const punkty = new Map(), srodki = new Map(), zarysy = new Map();
-  for (const c of dane.czesci) for (const [i, o] of c.obiekty.entries()) {
-    punkty.set(o, i === 0 && c.punkt ? new T.Vector3(...c.punkt) : punktObiektu(o, c.widok === 'spod'));
-    srodki.set(o, i === 0 && c.cel ? new T.Vector3(...c.cel) : pudlo(o).getCenter(new T.Vector3()));
-    zarysy.set(o, wObiekcie.get(o).flatMap(s => {
-      const p = s.geometry.attributes.position, krok = Math.max(1, Math.floor(p.count / 60)), w = [];
-      for (let i = 0; i < p.count; i += krok) w.push(new T.Vector3().fromBufferAttribute(p, i).applyMatrix4(s.matrixWorld));
+  function dodajPunkt(k, o, c, glowny) {
+    const p = glowny && c.punkt ? new T.Vector3(...c.punkt) : punktObiektu(o, c.widok === 'spod');
+    punkty.set(k, p);
+    srodki.set(k, glowny && c.cel ? new T.Vector3(...c.cel) : c.bezObrysu ? p : pudlo(o).getCenter(new T.Vector3()));
+    zarysy.set(k, c.bezObrysu ? [p] : wObiekcie.get(o).flatMap(s => {
+      const poz = s.geometry.attributes.position, krok = Math.max(1, Math.floor(poz.count / 60)), w = [];
+      for (let i = 0; i < poz.count; i += krok) w.push(new T.Vector3().fromBufferAttribute(poz, i).applyMatrix4(s.matrixWorld));
       return w;
     }));
   }
+  for (const c of dane.czesci) c.obiekty.forEach((o, i) => dodajPunkt(o, o, c, i === 0));
+  for (const c of miejsca) dodajPunkt(c.id, c.obiekty[0], c, true);
   const kropki = dane.czesci.map(c => {
     const i = document.createElement('i');
     nakladka.kropki.append(i);
@@ -375,7 +396,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   const doWidoku = (nazwa, ms = 1100) => lec({...WIDOKI[nazwa], r: odleglosc(WIDOKI[nazwa])}, ms);
 
   function doCzesci(c, obiekt, ms) {
-    const [az, el, r] = c.kamera, glowny = obiekt === c.obiekty[0];
+    const [az, el, r] = c.kamera, glowny = obiekt === klucz(c);
     lec({cel: srodki.get(obiekt), az: glowny ? az : biegun().az / RAD, el, r: r * Math.min(1.4, ciasno())}, ms);
   }
 
@@ -506,7 +527,8 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     nacisk = null;
     if (!n || n.wiele || e.type === 'pointercancel') return;
     if (Math.hypot(e.clientX - n.x, e.clientY - n.y) > 8 || e.timeStamp - n.t > 600) return;
-    const r = canvas.getBoundingClientRect();
+    const r = canvas.getBoundingClientRect(), n1 = numerPod(e.clientX - r.left, e.clientY - r.top);
+    if (n1) { naZadanie(n1.id); return; }
     const t = pod(e.clientX - r.left, e.clientY - r.top, e.pointerType);
     if (t.czesc) naWybor(t.czesc.id, t.obiekt);
     else if (t.obiekt) naNazwe(t.obiekt, dane.nazwy[t.obiekt]);
@@ -518,8 +540,8 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || e.buttons || lot || e.timeStamp - ostatniRuch < 60) return;
     ostatniRuch = e.timeStamp;
-    const r = canvas.getBoundingClientRect(), t = pod(e.clientX - r.left, e.clientY - r.top);
-    canvas.classList.toggle('czesc', !!t.czesc || /^maska/.test(t.obiekt));
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = pod(x, y);
+    canvas.classList.toggle('czesc', !!t.czesc || !!numerPod(x, y) || /^maska/.test(t.obiekt));
   });
 
   /* --- nakładka: kropki, metka, linia --- */
@@ -552,7 +574,32 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     bok = naj?.nazwa ?? '';
     return naj ?? {x: px, y: e.y > wys / 2 ? Math.max(M, zajete.y + 6) : wys - dol - mh - M};
   }
+  // Numery zadań: te same, co na liście „Teraz”. Na widoku nadwozia widać je także przez blachę.
+  const ODSTEP_NUMEROW = 34;
+  let numery = [];
+  function rysujNumery() {
+    const juz = [];
+    for (const n of numery) {
+      const e = naEkran(n.p);
+      n.widac = !stan.czesc && (stan.widok === 'nadwozie' || stan.widok === n.c.widok) && zPrzodu(e);
+      n.i.classList.toggle('widac', n.widac);
+      if (!n.widac) continue;
+      for (const q of juz) {
+        const dx = e.x - q.x, dy = e.y - q.y, d = Math.hypot(dx, dy);
+        if (d < ODSTEP_NUMEROW) {
+          e.x = q.x + (d > 1 ? dx / d : 1) * ODSTEP_NUMEROW;
+          e.y = q.y + (d > 1 ? dy / d : 0) * ODSTEP_NUMEROW;
+        }
+      }
+      juz.push(e);
+      n.x = e.x;
+      n.y = e.y;
+      n.i.style.transform = `translate(${e.x.toFixed(1)}px,${e.y.toFixed(1)}px)`;
+    }
+  }
+  const numerPod = (x, y) => numery.find(n => n.widac && Math.hypot(n.x - x, n.y - y) < 24);
   function rysujNakladke() {
+    rysujNumery();
     for (const k of kropki) {
       const e = naEkran(k.p);
       k.i.style.transform = `translate(${e.x.toFixed(1)}px,${e.y.toFixed(1)}px)`;
@@ -624,7 +671,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
   }
 
   function zmien() {
-    const na = stan.czesc ? 1 : 0;
+    const na = stan.czesc && !stan.czesc.bezObrysu ? 1 : 0;
     zmiana = {od: przygaszenie.value, na, duchOd: stan.rentgen && !stan.czesc ? 2.2 : 1, ms: spokojnie.matches ? 1 : 320, t0: 0};
     odswiez();
   }
@@ -675,7 +722,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
         api.widok(widok, true);
       }
       stan.czesc = c;
-      stan.cel = obiekt && punkty.has(obiekt) ? obiekt : c.obiekty[0];
+      stan.cel = obiekt && punkty.has(obiekt) ? obiekt : klucz(c);
       ubierz();
       zmien();
       doCzesci(c, stan.cel, 1000);
@@ -687,6 +734,20 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
       zmien();
       doWidoku(stan.widok, 900);
     },
+    // lista: [{id zadania, nr, czesc, status}]
+    zadania(lista) {
+      zarzace.clear();
+      numery = lista.filter(n => czesci.has(n.czesc)).map(n => {
+        const c = czesci.get(n.czesc), i = document.createElement('b');
+        i.textContent = n.nr;
+        i.dataset.status = n.status;
+        if (!miejsca.has(c)) for (const o of c.obiekty) zarzace.add(o);
+        return {...n, c, i, p: punkty.get(klucz(c)), widac: false};
+      });
+      nakladka.numery.replaceChildren(...numery.map(n => n.i));
+      ubierz();
+      odswiez();
+    },
     pokazNazwe: (obiekt, tekst) => pokazNazwe(tekst, pudlo(obiekt).getCenter(new T.Vector3())),
     lakier(kolor, perla) { srodowisko.lakier.set(kolor); srodowisko.perla = perla; pomaluj(); },
     grill(wKolorze) { srodowisko.grillWKolorze = wKolorze; pomaluj(); },
@@ -695,11 +756,11 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naP
     // do testów: czy scena stoi i gdzie na ekranie jest część
     test: {
       spokoj: () => !lot && !ruchMaski && !ruchPodnosnika && !zmiana && !klatkaId && kropkiGotowe,
-      kamera: id => doCzesci(czesci.get(id), czesci.get(id).obiekty[0], 1),
+      kamera: id => doCzesci(czesci.get(id), klucz(czesci.get(id)), 1),
       poz: () => kamera.position.toArray(),
       kolory: () => ['lakier', 'grill'].map(n => '#' + wzorce.get(n).color.getHexString()),
       kropki: () => kropki.filter(k => k.i.classList.contains('widac')).map(k => k.c.id),
-      gdzie: id => naEkran(punkty.get(czesci.get(id).obiekty[0])),
+      gdzie: id => naEkran(punkty.get(klucz(czesci.get(id)))),
       pod: (x, y) => { const t = pod(x, y); return {czesc: t.czesc?.id ?? null, obiekt: t.obiekt}; },
       // odsłonięta część powierzchni zwróconej do kamery i najbardziej środkowy z odsłoniętych punktów
       widac(id) {

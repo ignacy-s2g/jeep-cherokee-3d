@@ -1,0 +1,280 @@
+{
+  "kto": {
+    "dom": "Zrobisz w domu",
+    "pomoc": "Zrób z kimś doświadczonym",
+    "warsztat": "Oddaj do warsztatu"
+  },
+  "nawyki": [
+    {"t": "Olej silnikowy: sprawdzaj bagnetem przy tankowaniu, najrzadziej co 800 km.", "czesc": "bagnet_oleju", "strony": [18, 1035]},
+    {"t": "Płyn do spryskiwaczy: dolej, gdy go ubyło.", "czesc": "spryskiwacze", "strony": [18]}
+  ],
+  "zadania": [
+    {
+      "id": "zerowy", "nazwa": "Przegląd zerowy", "waga": 0, "raz": true, "kto": "dom", "czesci": [],
+      "co": "Pierwszy spokojny obchód auta. Zapiszesz dane, od których zależą następne zadania, i zrobisz trzy próby bez rozbierania czegokolwiek.",
+      "narzedzia": ["latarka", "telefon do zdjęć", "miernik napięcia, jeśli masz"],
+      "strony": [],
+      "punkty": [
+        {"id": "cisnienie", "nazwa": "Ciśnienie z naklejki", "czesc": "kolo", "pole": "cisnienie", "strony": [1687],
+          "kroki": [{"t": "Poszukaj naklejki z ciśnieniem przy drzwiach kierowcy.", "nasze": true}, "Przepisz z niej wartości. Instrukcja ich nie podaje, tylko odsyła do naklejki."]},
+        {"id": "pasek", "nazwa": "Naklejka z biegiem paska", "czesc": "pasek", "strony": [218, 251],
+          "kroki": ["Znajdź pod maską naklejkę z rysunkiem, którędy biegnie pasek.", {"t": "Zrób jej zdjęcie, zanim wyblaknie do reszty.", "nasze": true}, "Źle założony pasek kręci pompą wody w przeciwną stronę i silnik się przegrzewa."]},
+        {"id": "tabliczka", "nazwa": "Kod lakieru", "czesc": "tabliczka", "strony": [4, 1697],
+          "kroki": ["Znajdź metalową tabliczkę pod maską, na ścianie za silnikiem, po stronie kierowcy.", "Kod lakieru stoi w drugiej linijce od dołu, na miejscach od 5 do 8. Dla Intense Blue to VB3.", {"t": "Ustaw ten sam kolor przyciskiem „Kolor”. Kod przyda się też przy zaprawkach.", "nasze": true}]},
+        {"id": "metka", "nazwa": "Metka na tylnym moście", "czesc": "most_tylny", "pole": "most", "strony": [17, 95, 131],
+          "kroki": ["Zajrzyj z latarką pod tył auta. Metka jest przykręcona jedną ze śrub okrągłej pokrywy.", {"t": "Zrób jej zdjęcie. Gdy nie wiesz, który to most, pokaż je w warsztacie.", "nasze": true}]},
+        {"id": "kod_silnika", "nazwa": "Kod na bloku silnika", "czesc": "kod_silnika", "strony": [1086, 1087],
+          "kroki": ["Poświeć na prawy bok bloku, między drugi a trzeci cylinder od przodu.", "Litery MX w wybitym kodzie znaczą silnik 4.0L.", {"t": "Jeśli brud wszystko zasłania, pomiń ten punkt.", "nasze": true}]},
+        {"id": "zegary", "nazwa": "Próba zegarów", "czesc": "zegary", "strony": [350, 351, 352],
+          "kroki": ["Zacznij z wyłączonym zapłonem. Wciśnij i trzymaj przycisk kasowania licznika dziennego.", "Przekręć kluczyk na zapłon, ale nie uruchamiaj silnika, i puść przycisk.", "Próba trwa około 20 sekund. Prędkościomierz ma po kolei pokazać 40, 80, 120 i 210 km/h, a lampki mają się zapalić.", {"t": "Obrotomierz ma pokazać 2000, 5000 i 6000 obrotów.", "gdy": {"zegary": "obrotomierz"}}]},
+        {"id": "serwo", "nazwa": "Próba hamulców na postoju", "czesc": "plyn_hamulcowy", "strony": [169],
+          "kroki": [{"t": "Postaw auto równo i zaciągnij hamulec ręczny.", "nasze": true}, "Przy zgaszonym silniku naciskaj pedał hamulca, aż stwardnieje. Potem trzymaj go lekko: ma stać, a nie opadać.", "Uruchom silnik. Pedał powinien trochę opaść i znów być twardy.", "Pedał, który opada do podłogi albo wcale nie reaguje, to sprawa dla warsztatu."]},
+        {"id": "napiecie", "nazwa": "Napięcie akumulatora", "czesc": "akumulator", "strony": [291],
+          "kroki": [{"t": "Zmierz miernikiem, zanim uruchomisz silnik.", "nasze": true}, "12,6 V to pełny akumulator, 12,2 V połowa, 11,7 V pusty.", {"t": "Bez miernika pomiń ten punkt albo poproś o pomiar w sklepie z akumulatorami.", "nasze": true}]}
+      ]
+    },
+    {
+      "id": "kontrola", "nazwa": "Kontrola miesięczna", "waga": 1, "zapas": 7, "kto": "dom", "czesci": [],
+      "odstep": {"A": {"mies": 1}},
+      "co": "Osiem rzeczy, które szybko się zmieniają: opony, płyny, akumulator i światła. Zacznij na zimnym silniku, skończ po jeździe.",
+      "skadUwaga": {"t": "Tydzień po terminie jeszcze nie świeci się na czerwono, bo pierwsze soboty miesiąca dzieli czasem pięć tygodni.", "nasze": true},
+      "narzedzia": ["miernik ciśnienia", "ściereczka", "latarka"],
+      "strony": [18, 1035],
+      "punkty": [
+        {"id": "opony", "nazwa": "Opony", "czesc": "kolo", "strony": [18, 1686, 1687], "zProfilu": "cisnienie",
+          "kroki": ["Zmierz ciśnienie, gdy auto stało co najmniej 3 godziny.", "Porównaj z naklejką na aucie.", "Obejrzyj bieżnik i boki: nierówne starcie, pęknięcia, wybrzuszenia."]},
+        {"id": "chlodniczy", "nazwa": "Płyn chłodniczy", "czesc": "zbiornik_plynu_chlodniczego"},
+        {"id": "akumulator", "nazwa": "Akumulator", "czesc": "akumulator"},
+        {"id": "hamulcowy", "nazwa": "Płyn hamulcowy", "czesc": "plyn_hamulcowy"},
+        {"id": "wspomaganie", "nazwa": "Płyn wspomagania", "czesc": "wspomaganie"},
+        {"id": "swiatla", "nazwa": "Światła", "czesc": "lampy_przod", "strony": [18],
+          "kroki": ["Włącz po kolei światła pozycyjne, mijania, drogowe i kierunkowskazy. Obejdź auto.", {"t": "Światła stop i cofania zobaczysz w odbiciu od ściany albo z pomocą drugiej osoby.", "nasze": true}]},
+        {"id": "skrzynia", "nazwa": "Płyn w skrzyni", "czesc": "bagnet_skrzyni"},
+        {"id": "olej", "nazwa": "Olej silnikowy", "czesc": "bagnet_oleju"}
+      ]
+    },
+    {
+      "id": "hamulce", "nazwa": "Kontrola okładzin hamulcowych", "waga": 1, "kto": "warsztat", "czesci": ["hamulce", "przewody_hamulcowe"],
+      "odstep": {"A": {"km": 36000, "mies": 18}, "B": {"km": 19000}},
+      "co": "Klocki i szczęki ścierają się przy każdym hamowaniu. Ich grubość widać dopiero po zdjęciu kół i bębnów.",
+      "dane": ["szczeki", "tarcza"],
+      "powiedz": "Proszę zmierzyć klocki, tarcze, szczęki i bębny, obejrzeć cylinderki i węże i powiedzieć, ile jeszcze zostało.",
+      "uwaga": "Czerwona lampka hamulca i niski pedał jednocześnie znaczą: nie jedź.",
+      "strony": [168, 170, 186, 189]
+    },
+    {
+      "id": "plyn_hamulcowy", "nazwa": "Wymiana płynu hamulcowego", "waga": 1, "nasze": true, "kto": "warsztat", "czesci": ["plyn_hamulcowy"],
+      "odstep": {"A": {"mies": 24}},
+      "co": "Płyn hamulcowy z czasem chłonie wodę. Rurki rdzewieją wtedy od środka, a przy mocnym hamowaniu pedał może zmięknąć.",
+      "skadUwaga": {"t": "Instrukcja nie podaje terminu. Dwa lata to powszechnie przyjęta praktyka.", "nasze": true},
+      "dane": ["plyn_hamulcowy"],
+      "powiedz": "Proszę wymienić cały płyn hamulcowy na DOT 3 i obejrzeć stalowe rurki pod kątem rdzy.",
+      "uwaga": {"t": "Jeśli auto ma ABS, powiedz o tym od razu. Odpowietrzenie wymaga wtedy testera diagnostycznego.", "gdy": {"abs": "tak"}},
+      "strony": [162, 171, 193]
+    },
+    {
+      "id": "sworznie", "nazwa": "Smarowanie sworzni", "waga": 1, "kto": "warsztat", "czesci": ["sworznie"],
+      "odstep": {"A": {"km": 24000, "mies": 12}, "B": {"km": 10000}},
+      "co": "Sworznie to kuliste przeguby, na których skręcają przednie koła. Bez smaru dostają luzu i koło nie trzyma kierunku.",
+      "powiedz": "Proszę przesmarować sworznie zwrotnic i końcówki drążków i sprawdzić, czy nie mają luzu.",
+      "strony": [18]
+    },
+    {
+      "id": "rotacja", "nazwa": "Zamiana kół miejscami", "waga": 1, "kto": "warsztat", "czesci": ["kolo"],
+      "odstep": {"A": {"km": 12000, "mies": 6}, "B": {"km": 10000}},
+      "co": "Przednie i tylne opony ścierają się inaczej. Zamiana miejscami wyrównuje zużycie, a w aucie 4x4 wszystkie cztery mają być jednakowe.",
+      "dane": ["kola_nakretki", "kola_gwint"],
+      "powiedz": "Proszę zamienić koła miejscami, sprawdzić wyważenie i dokręcić nakrętki kluczem dynamometrycznym.",
+      "strony": [18, 1686, 1693, 1694]
+    },
+    {
+      "id": "raz_w_roku", "nazwa": "Raz w roku: pasy i klimatyzacja", "waga": 1, "kto": "dom", "czesci": [],
+      "odstep": {"A": {"mies": 12}},
+      "co": "Dwie rzeczy, o których łatwo zapomnieć, bo nie ma ich w harmonogramie.",
+      "skadUwaga": {"t": "Raz w roku instrukcja każe obejrzeć przewody klimatyzacji. Pasy dołożyliśmy do tego samego dnia.", "nasze": true},
+      "strony": [1742, 1743, 1824],
+      "punkty": [
+        {"id": "pasy", "nazwa": "Pasy bezpieczeństwa", "czesc": "pasy", "strony": [1742, 1743],
+          "kroki": ["Wyciągnij każdy pas do końca. Przecięty, wystrzępiony albo rozdarty trzeba wymienić.", "Puść go. Jeśli sam się nie zwija, zwijacz też jest do wymiany."]},
+        {"id": "klima", "nazwa": "Przewody klimatyzacji", "czesc": "osuszacz", "tylkoGdy": "klima", "strony": [1824],
+          "kroki": ["Obejrzyj gumowe przewody. Nie mogą być załamane ani popękane.", "Od kolektora wydechowego ma je dzielić co najmniej 8 cm.", {"t": "Tłusty ślad na przewodzie pokazuje, skąd ucieka czynnik.", "nasze": true}]}
+      ]
+    },
+    {
+      "id": "chlodniczy", "nazwa": "Wymiana płynu chłodniczego", "waga": 2, "kto": "warsztat", "czesci": ["chlodnica", "zbiornik_plynu_chlodniczego"],
+      "odstep": {"A": {"km": 48000, "mies": 24}, "B": {"km": 48000}},
+      "co": "Płyn chroni silnik przed przegrzaniem, mrozem i rdzą od środka.",
+      "skadUwaga": "W nowym aucie pierwsza wymiana wypadała po 36 miesiącach. Później obowiązuje ten odstęp.",
+      "dane": ["chlodniczy_plyn", "chlodniczy_ilosc"],
+      "powiedz": "Proszę wypłukać układ chłodzenia, wlać nowy płyn na bazie glikolu etylenowego i sprawdzić węże, opaski i korek chłodnicy.",
+      "uwaga": "Nie odkręcaj korka chłodnicy po jeździe. Trzeba odczekać co najmniej 15 minut.",
+      "strony": [19, 236, 237]
+    },
+    {
+      "id": "olej", "nazwa": "Olej, filtr i smarowanie drążków", "waga": 2, "kto": "warsztat", "czesci": ["miska_oleju", "filtr_oleju", "drazki"],
+      "odstep": {"A": {"km": 12000, "mies": 6}, "B": {"km": 5000}},
+      "co": "Olej smaruje i chłodzi silnik, ale z czasem się brudzi i traci właściwości. Filtr wymienia się razem z nim.",
+      "dane": ["olej_rodzaj", "olej_ilosc", "olej_filtr_gwint", "olej_filtr_moment", "olej_korek"],
+      "przyOkazji": [
+        {"t": "wydech: rury, połączenia, wieszaki", "czesc": "wydech", "strony": [18, 1179]},
+        {"t": "węże hamulcowe: pęknięcia i przetarcia", "czesc": "przewody_hamulcowe", "strony": [18, 171]},
+        {"t": "płyn chłodniczy, węże i opaski", "czesc": "zbiornik_plynu_chlodniczego", "strony": [18]},
+        {"t": "krzyżaki wałów i smarowniczka przedniego wału", "czesc": "wal_przedni", "strony": [49, 50]},
+        {"t": "gumowe osłonki drążków kierowniczych", "czesc": "drazki", "strony": [1317]}
+      ],
+      "powiedz": "Proszę wymienić olej (10W-30, 5,7 l) i filtr z gwintem calowym 3/4 × 16, przesmarować drążki kierownicze i smarowniczkę przedniego wału. Proszę też obejrzeć wydech, węże hamulcowe, krzyżaki wałów i osłonki drążków.",
+      "uwaga": "Filtr z gwintem metrycznym grozi wyciekiem oleju i zniszczeniem silnika.",
+      "strony": [18, 1035, 1036]
+    },
+    {
+      "id": "pasek", "nazwa": "Kontrola paska osprzętu", "waga": 2, "kto": "dom", "czesci": ["pasek"],
+      "odstep": {"A": {"km": 48000, "mies": 24}, "B": {"km": 48000}},
+      "co": "Jeden pasek napędza pompę wody, alternator, wspomaganie i klimatyzację. Gdy pęknie, silnik zaczyna się grzać.",
+      "narzedzia": ["latarka"],
+      "kroki": [
+        {"t": "Zgaś silnik i wyjmij kluczyk.", "nasze": true},
+        "Obejrzyj żebra paska. Drobne pęknięcia w poprzek żeber są normalne.",
+        "Pęknięcie wzdłuż żebra, strzępy albo szklista powierzchnia znaczą, że pasek jest do wymiany.",
+        "Naciąg sprawdza się miernikiem, więc poproś o to warsztat."
+      ],
+      "powiedz": "Proszę sprawdzić pasek osprzętu i jego naciąg. Nowy pasek ma biec tak, jak na naklejce pod maską.",
+      "uwaga": "Źle założony pasek kręci pompą wody w przeciwną stronę i silnik się przegrzewa.",
+      "strony": [19, 224, 251]
+    },
+    {
+      "id": "rdza", "nazwa": "Obchód pod kątem rdzy", "waga": 2, "nasze": true, "kto": "dom", "czesci": [],
+      "odstep": {"A": {"mies": 6}},
+      "co": "Rdza zauważona wcześnie kończy się zaprawką, późno: spawaniem. Obejdź auto wiosną, gdy zmyjesz sól, i jesienią.",
+      "skadUwaga": {"t": "Instrukcja nie opisuje takiego obchodu. Miejsca wybraliśmy na podstawie jej opisów i rysunków uszczelnień.", "nasze": true},
+      "narzedzia": ["latarka", "telefon do zdjęć"],
+      "strony": [171, 297, 1179, 1223, 1759, 1791, 1796],
+      "punkty": [
+        {"id": "progi", "nazwa": "Progi", "czesc": "progi", "strony": [1791],
+          "kroki": ["Obejrzyj dolną krawędź obu progów na całej długości.", "Szukaj pęcherzy pod lakierem i rudych zacieków.", "Naciśnij palcem. Blacha, która się ugina albo chrzęści, jest przeżarta od środka."]},
+        {"id": "blotniki", "nazwa": "Nadkola i błotniki", "czesc": "blotniki", "strony": [1759, 1796],
+          "kroki": ["Przesuń palcami po krawędzi każdego nadkola, także od środka.", "Zajrzyj za plastikowe nakładki. Zbiera się tam błoto, które długo trzyma wilgoć.", "Obejrzyj dół przednich błotników, tuż za kołami."]},
+        {"id": "podloga", "nazwa": "Podłoga i podłużnice", "czesc": "podloga", "strony": [1791, 1796],
+          "kroki": ["Zajrzyj z latarką pod auto z każdej strony. Nie wchodź pod nie.", "W środku podnieś dywaniki i sprawdź, czy podłoga jest sucha.", "Łuszcząca się podłużnica albo dziura w podłodze to sprawa dla warsztatu. Te blachy niosą całe auto."]},
+        {"id": "rurki", "nazwa": "Rurki hamulcowe", "czesc": "przewody_hamulcowe", "strony": [171],
+          "kroki": ["Poszukaj cienkich metalowych rurek biegnących pod autem do tyłu.", "Nalot możesz zapisać i obserwować. Rurkę z wżerami albo mokrą pokaż w warsztacie, zanim pojedziesz dalej."]},
+        {"id": "tasmy", "nazwa": "Taśmy zbiornika paliwa", "czesc": "zbiornik_paliwa", "strony": [1223],
+          "kroki": ["Zbiornik wisi na dwóch metalowych taśmach. Obejrzyj je przy śrubach i na zagięciach."]},
+        {"id": "wydech", "nazwa": "Wydech", "czesc": "wydech", "strony": [1179],
+          "kroki": ["Zrób to na zimnym aucie, bo wydech parzy.", "Obejrzyj tłumik, złącza i gumowe wieszaki."]},
+        {"id": "polka", "nazwa": "Półka akumulatora", "czesc": "akumulator", "strony": [297],
+          "kroki": ["Zajrzyj na półkę pod akumulatorem i na jego uchwyty.", "Rdzę usuń szczotką drucianą i ciepłą wodą z sodą oczyszczoną. Gołą blachę zamaluj."]}
+      ]
+    },
+    {
+      "id": "filtr_powietrza", "nazwa": "Filtr powietrza", "waga": 3, "kto": "dom", "czesci": ["filtr_powietrza"],
+      "odstep": {"A": {"km": 48000, "mies": 24}, "B": {"km": 24000}},
+      "co": "Zatrzymuje kurz, zanim powietrze trafi do silnika. To najłatwiejsza wymiana w tym aucie i dobra na początek.",
+      "skadUwagaB": "W trudnych warunkach oglądasz filtr co 24 000 km, a wymieniasz najpóźniej co 48 000 km.",
+      "narzedzia": ["szczypce nastawne", "nowy wkład filtra", "ściereczka"],
+      "krokiZCzesci": true,
+      "strony": [19, 20, 1253]
+    },
+    {
+      "id": "swiece", "nazwa": "Świece zapłonowe", "waga": 3, "kto": "pomoc", "czesci": ["aparat_zaplonowy"],
+      "odstep": {"A": {"km": 48000, "mies": 24}, "B": {"km": 48000}},
+      "co": "Zapalają paliwo w sześciu cylindrach. Zużyte utrudniają rozruch i podnoszą spalanie.",
+      "dane": ["swiece_typ", "swiece_odstep", "swiece_moment", "zaplon_kolejnosc"],
+      "narzedzia": ["klucz do świec", "klucz dynamometryczny", "szczelinomierz"],
+      "kroki": [
+        {"t": "Pracuj na zimnym silniku i wymieniaj po jednej świecy, żeby nie pomylić przewodów.", "nasze": true},
+        "Przewód zdejmuj za gumową końcówkę, nie za kabel. Najpierw obróć ją o pół obrotu.",
+        "Nową świecę zacznij wkręcać palcami, dopiero potem użyj klucza dynamometrycznego."
+      ],
+      "powiedz": "Proszę wymienić sześć świec na RC12ECC z odstępem elektrod 0,89 mm.",
+      "uwaga": "Za mocno dokręcona świeca może pęknąć albo zmienić odstęp elektrod.",
+      "strony": [19, 334, 335, 342]
+    },
+    {
+      "id": "przewody_zaplonowe", "nazwa": "Przewody zapłonowe", "waga": 3, "kto": "pomoc", "czesci": ["aparat_zaplonowy"],
+      "odstep": {"A": {"km": 96000, "mies": 48}, "B": {"km": 96000}},
+      "co": "Prowadzą wysokie napięcie z aparatu zapłonowego do świec. Stare przebijają, najczęściej w wilgoci, i silnik szarpie.",
+      "dane": ["zaplon_kolejnosc"],
+      "powiedz": "Proszę wymienić komplet przewodów zapłonowych i obejrzeć kopułkę aparatu.",
+      "uwaga": "Przewody muszą wrócić na te same miejsca i w swoje uchwyty. Źle ułożone zakłócają się nawzajem.",
+      "strony": [19, 335, 1086]
+    },
+    {
+      "id": "skrzynia", "nazwa": "Płyn w skrzyni biegów", "waga": 3, "kto": "warsztat", "czesci": ["skrzynia", "bagnet_skrzyni"],
+      "odstep": {"A": {"km": 48000, "mies": 24}, "B": {"km": 19000}},
+      "co": "Płyn smaruje skrzynię, chłodzi ją i przełącza biegi.",
+      "dane": ["skrzynia_plyn", "skrzynia_ilosc", "skrzynia_korek"],
+      "powiedz": "To skrzynia AW4. Proszę wymienić płyn na Dexron IIE/Mercon, umyć sitko i sprawdzić poziom bagnetem na rozgrzanej skrzyni.",
+      "uwaga": "Strony instrukcji o skrzyni 30RH podają inny płyn. Nie dotyczą Twojego auta.",
+      "strony": [19, 1521, 1531, 1532]
+    },
+    {
+      "id": "reduktor", "nazwa": "Płyn w reduktorze", "waga": 3, "kto": "warsztat", "czesci": ["reduktor"],
+      "odstep": {"A": {"km": 48000, "mies": 24}, "B": {"km": 48000}},
+      "co": "Reduktor rozdziela napęd między tylne i przednie koła. Jego wnętrze pracuje zanurzone w płynie.",
+      "dane": ["reduktor_plyn", "reduktor_ilosc", "reduktor_korki"],
+      "powiedz": "To reduktor NV231. Proszę wymienić płyn na Dexron II albo ATF Plus 3 i napełnić do dolnej krawędzi otworu.",
+      "strony": [19, 1617, 1639]
+    },
+    {
+      "id": "mosty", "nazwa": "Olej w mostach", "waga": 3, "kto": "warsztat", "czesci": ["most_tylny", "most_przedni"],
+      "odstep": {"A": {}, "B": {"km": 19000}},
+      "co": "W obu mostach koła zębate pracują zanurzone w oleju.",
+      "skadUwaga": "Przy zwykłej jeździe instrukcja nie podaje terminu. Po terenie, holowaniu i ciężkiej pracy każe wymieniać olej co 19 000 km.",
+      "dane": ["most_olej", "most_przod_ilosc", "most_tyl_ilosc", "most_pokrywa"],
+      "powiedz": "Proszę wymienić olej w przednim i tylnym moście na SAE 80W-90 GL-5, do dolnej krawędzi otworu. Proszę sprawdzić na metce, czy tylny most ma Trac-Lok, bo wtedy potrzebny jest dodatek do oleju.",
+      "strony": [17, 22, 68, 95]
+    },
+    {
+      "id": "wiosna_jesien", "nazwa": "Wiosna i jesień: zamki, zapas, nawiew", "waga": 3, "kto": "dom", "czesci": [],
+      "odstep": {"A": {"mies": 6}},
+      "co": "Trzy drobiazgi, które psują się od nieużywania i brudu.",
+      "narzedzia": ["smar do wkładek zamków", "silikon do uszczelek", "miernik ciśnienia"],
+      "strony": [1686, 1713, 1752, 1822],
+      "punkty": [
+        {"id": "zamki", "nazwa": "Zamki i uszczelki", "czesc": "zamki", "strony": [1713, 1752],
+          "kroki": ["Wpuść odrobinę smaru do wkładki zamka, włóż kluczyk i obróć go kilka razy w obie strony.", "Przetrzyj uszczelki drzwi szmatką z silikonem.", "Zamek maski nasmaruj smarem stałym, a jej zawiasy kroplą oleju silnikowego. Nadmiar wytrzyj."]},
+        {"id": "zapas", "nazwa": "Koło zapasowe", "czesc": "zapas", "strony": [1686], "zProfilu": "cisnienie",
+          "kroki": ["Zmierz ciśnienie w kole zapasowym. Instrukcja każe to robić co najmniej dwa razy w roku."]},
+        {"id": "nawiew", "nazwa": "Wlot powietrza pod szybą", "czesc": "podszybie"}
+      ]
+    },
+    {
+      "id": "woda", "nazwa": "Po przejeździe przez głęboką wodę", "waga": 1, "zdarzenie": true, "kto": "warsztat", "czesci": ["most_tylny", "most_przedni"],
+      "pytanie": "Auto było w głębokiej wodzie",
+      "co": "Gdy woda zakryje most, dostaje się do oleju i niszczy łożyska.",
+      "kroki": [
+        "Woda zakryła mosty: olej w nich trzeba wymienić od razu.",
+        "Obejrzyj spód auta i sprawdź, czy śruby się nie poluzowały.",
+        {"t": "Woda sięgnęła wyżej: poproś też o sprawdzenie płynu w skrzyni i reduktorze.", "nasze": true}
+      ],
+      "powiedz": "Auto było w głębokiej wodzie. Proszę wymienić olej w obu mostach i sprawdzić, czy woda nie dostała się do skrzyni i reduktora.",
+      "uwaga": "Jeśli silnik zgasł w wodzie, nie kręć rozrusznikiem. Woda w cylindrach może go zniszczyć.",
+      "strony": [18, 64, 96, 132, 1034]
+    },
+    {
+      "id": "kolo", "nazwa": "Po zdjęciu koła", "waga": 1, "zdarzenie": true, "kto": "dom", "czesci": ["kolo"],
+      "pytanie": "Koło było zdejmowane",
+      "co": "Źle dokręcone koło może się poluzować. Dotyczy to też wizyty u wulkanizatora.",
+      "narzedzia": ["klucz dynamometryczny"],
+      "dane": ["kola_nakretki", "kola_gwint"],
+      "kroki": [
+        "Przed założeniem koła oczyść z rdzy miejsce, do którego przylega felga.",
+        "Śrub i nakrętek nie smaruj.",
+        "Dokręcaj na krzyż, stopniowo, w kilku krokach.",
+        {"t": "Po około 50 km sprawdź dokręcenie jeszcze raz.", "nasze": true}
+      ],
+      "strony": [1692, 1693, 1694]
+    },
+    {
+      "id": "postoj", "nazwa": "Dłuższy postój", "waga": 3, "zdarzenie": true, "kto": "dom", "czesci": ["bezpieczniki", "akumulator"],
+      "pytanie": "Auto postoi 20 dni lub dłużej",
+      "co": "Stojące auto też pobiera trochę prądu i po kilku tygodniach akumulator jest pusty.",
+      "kroki": [
+        "Przed postojem wyjmij bezpiecznik oznaczony IOD ze skrzynki pod maską.",
+        {"t": "Po postoju włóż go z powrotem i zrób kontrolę miesięczną.", "nasze": true},
+        {"t": "Na pierwszych kilometrach kilka razy lekko przyhamuj, bo tarcze mogły zardzewieć.", "nasze": true}
+      ],
+      "strony": [294]
+    }
+  ]
+}
