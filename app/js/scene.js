@@ -296,13 +296,14 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
   const przeswity = new T.Group();
   scena.add(przeswity);
 
+  let naciskany = null;                                       // to, co leży pod palcem, zanim palec się podniesie
   function ubierz() {
     const odsloniete = stan.czesc?.odslon ?? [];              // np. koła, gdy pokazujemy hamulce
     const zObrysem = !stan.czesc || stan.czesc.bezObrysu ? null : miejsca.has(stan.czesc) ? stan.czesc.obiekty[0] : stan.cel;
     przeswity.clear();
     for (const s of siatki) {
       const {obiekt, blacha, material} = s.userData;
-      const wybrana = obiekt === zObrysem, zarzy = !stan.czesc && zarzace.has(obiekt) && !(stan.rentgen && blacha);
+      const wybrana = obiekt === zObrysem || obiekt === naciskany, zarzy = !stan.czesc && zarzace.has(obiekt) && !(stan.rentgen && blacha);
       const duchem = stan.rentgen && blacha || odsloniete.some(o => obiekt.startsWith(o));
       s.visible = !(stan.rentgen && PODLOGA.test(obiekt)) && !(stan.widok === 'spod' && obiekt === 'zaslona');
       s.renderOrder = wybrana || zarzy ? 2 : 0;
@@ -374,6 +375,14 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
       return podPalcem.punkt;
     },
     naWlasnyKadr: () => { wlasnyKadr = true; },
+    // Kontur dostaje to, co wybierze puszczenie palca. Nad wysokim arkuszem dotknięcie tylko odsłania scenę.
+    naNacisk: tak => {
+      const z = zaslona(), {numer, czesc, obiekt} = tak && z.teraz < z.polowa + 1 ? podPalcem : {};
+      for (const n of numery) n.i.classList.toggle('wcisniety', n === numer);
+      naciskany = !numer && (czesc || /^maska/.test(obiekt)) ? obiekt : null;
+      ubierz();
+      odswiez();
+    },
     naDotkniecie: () => { if (!naDotyk()) dotkniete(podPalcem); },
   });
   const wRuchu = () => orbita.leci || !osMaski.stoi || !osPodnosnika.stoi;
@@ -414,6 +423,18 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
     lec({cel: srodki.get(obiekt), az: glowny ? az : orbita.teraz().az / RAD, el, r: r * Math.min(1.4, ciasno())}, odpowiedz);
   }
 
+  // Przy ograniczonym ruchu kamera nie leci. Poprzedni obraz gaśnie na nowym.
+  let zdjete = false;
+  function przeniknij() {
+    if (!spokojnie.matches || zdjete) return;
+    const {dawny} = nakladka;
+    zdjete = true;
+    renderer.render(scena, kamera);                           // po wyświetleniu płótno WebGL jest puste, więc jeszcze raz
+    Object.assign(dawny, {width: canvas.width, height: canvas.height});
+    dawny.getContext('2d').drawImage(canvas, 0, 0);
+    dawny.style.opacity = 1;
+  }
+
   /* --- pętla rysowania: tylko gdy coś się rusza --- */
   let spoczynekId = 0;
   const petla = stworzPetle(1, klatka);
@@ -433,6 +454,11 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
       ruch = true;
     }
     renderer.render(scena, kamera);
+    if (zdjete) {
+      zdjete = false;
+      nakladka.dawny.style.opacity = '';
+      nakladka.dawny.animate({opacity: [1, 0]}, 200);
+    }
     rysujNakladke();
     zmierz(t, ruch);
     clearTimeout(spoczynekId);
@@ -593,7 +619,7 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
       juz.push(e);
       n.x = e.x;
       n.y = e.y;
-      n.i.style.transform = `translate(${e.x.toFixed(1)}px,${e.y.toFixed(1)}px)`;
+      n.i.style.translate = `${e.x.toFixed(1)}px ${e.y.toFixed(1)}px`;
     }
   }
   const numerPod = (x, y) => numery.find(n => n.widac && Math.hypot(n.x - x, n.y - y) < 24);
@@ -691,6 +717,7 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
   /* --- to, czego używa reszta strony --- */
   const api = {
     widok(nazwaWidoku, bezLotu) {
+      przeniknij();
       stan.widok = nazwaWidoku;
       ruszMaske(nazwaWidoku === 'silnik');
       ruszPodnosnik(nazwaWidoku === 'spod');
@@ -701,6 +728,7 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
       odswiez();
     },
     rentgen(wlaczony) {
+      przeniknij();
       stan.rentgen = wlaczony;
       for (const k of kropki) k.widac = false;
       ubierz();
@@ -709,6 +737,7 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
     // widok: gdzie pokazać część, gdy ma to być inne miejsce niż jej własny widok (prześwietlenie)
     wybierz(id, obiekt, widok = czesci.get(id).widok) {
       const c = czesci.get(id);
+      przeniknij();
       nazwa = null;
       if (stan.widok !== widok) {
         stan.czesc = c;
@@ -722,6 +751,7 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
     },
     odznacz() {
       if (!stan.czesc) return;
+      przeniknij();
       stan.czesc = null;
       ubierz();
       zmien();
@@ -759,6 +789,7 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
       podporka: () => [pret.stopa, podporka.position.clone().multiplyScalar(2).sub(pret.stopa)].map(p => p.toArray()),
       widno: () => ({wys, zakryte, dol}),
       kolory: () => ['lakier', 'grill'].map(n => '#' + wzorce.get(n).color.getHexString()),
+      nacisk: () => numery.find(n => n.i.classList.contains('wcisniety'))?.id ?? naciskany,
       kropki: () => kropki.filter(k => k.i.classList.contains('widac')).map(k => k.c.id),
       gdzie: id => naEkran(punkty.get(klucz(czesci.get(id)))),
       pod: (x, y) => { const t = pod(x, y); return {czesc: t.czesc?.id ?? null, obiekt: t.obiekt}; },
@@ -803,8 +834,14 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
   const start = WIDOKI.nadwozie;
   const r0 = odleglosc(start);
   orbita.ustaw({cel: start.cel, az: 96 * RAD, el: 7 * RAD, r: r0 * 1.12, granice: granice(r0)});
+  // Kontur i prześwietlenie pojawiają się dopiero pod palcem. Ich shadery powstają już teraz, żeby pierwsze dotknięcie nie przycięło obrazu.
+  const naZapas = new T.Group();
+  naZapas.visible = false;
+  for (const m of [przeswit, kontury[0], duch]) naZapas.add(new T.Mesh(siatki[0].geometry, m));
+  scena.add(naZapas);
   // Najwyżej 4 s: gdyby przeglądarka nie zgłosiła końca, auto i tak się pokaże.
   await Promise.race([renderer.compileAsync(scena, kamera).catch(() => {}), new Promise(ok => setTimeout(ok, 4000))]);
+  scena.remove(naZapas);
   doWidoku('nadwozie', 1000);
   return api;
 }

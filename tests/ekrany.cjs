@@ -259,7 +259,7 @@ module.exports = ({sprawdz, stan}) => {
         await s.click('#karta form .glowny');
       } else if (i === 3) await s.click('#karta .akcje .odnosnik');
       else if (i === 5) {
-        await s.click('#wroc');
+        await s.click('#panel #wroc');
         await czekaj(s, '#karta .stan', /Zaczęte 5 z 8/);
         sprawdz('przewodnik: przerwany czeka na dokończenie', await tekst(s, '#karta .akcje .glowny') === 'Dokończ' && (await wpisy(s, 'kontrola')).filter(([, w]) => w.wTrakcie).length === 1);
         await glowny(s);
@@ -388,7 +388,7 @@ module.exports = ({sprawdz, stan}) => {
     await o3.s.click('[data-zakladka=historia]');
     await o3.s.click('[data-wpis=x]');
     sprawdz('historia: nieznany wpis się otwiera i nie psuje „Teraz”', /cos_z_przyszlosci/.test(await tekst(o3.s, '#karta h2')));
-    await o3.s.click('#wroc');
+    await o3.s.click('#panel #wroc');
     const przed = await o3.s.locator('#historia [data-wpis]').count();
     await o3.s.click('[data-k=starsze]');
     sprawdz('historia: starsze wpisy na żądanie', przed === 40 && await o3.s.locator('#historia [data-wpis]').count() > 40, String(przed));
@@ -447,12 +447,12 @@ module.exports = ({sprawdz, stan}) => {
     await s.click('#zadania [data-zadanie=reduktor]');
     sprawdz('nawigacja: karta zaczyna się od góry', await przewin() === 0 && bylo > 0, `${bylo}`);
     await glowny(s);
-    sprawdz('nawigacja: powrót mówi, dokąd prowadzi', await tekst(s, '#wroc') === 'Płyn w reduktorze', await tekst(s, '#wroc'));
+    sprawdz('nawigacja: powrót mówi, dokąd prowadzi', await tekst(s, '#panel #wroc') === 'Płyn w reduktorze', await tekst(s, '#panel #wroc'));
     await s.click('[data-zakladka=historia]');
     await s.click('[data-zakladka=zadania]');
     sprawdz('nawigacja: zakładka pamięta otwartą kartę', /Zrobione: płyn w reduktorze/.test(await tekst(s, '#karta h2')));
-    await s.click('#wroc');
-    await s.click('#wroc');
+    await s.click('#panel #wroc');
+    await s.click('#panel #wroc');
     sprawdz('nawigacja: powrót oddaje przewinięcie i fokus', Math.abs(await przewin() - bylo) < 2 && await s.evaluate(() => document.activeElement.dataset.zadanie) === 'reduktor', `${await przewin()} zamiast ${bylo}`);
     await s.click('#zadania [data-zadanie=reduktor]');
     await s.click('[data-zakladka=zadania]');
@@ -463,7 +463,7 @@ module.exports = ({sprawdz, stan}) => {
     await s.click('#karta [data-zadanie=rotacja]');
     await s.keyboard.press('Escape');
     sprawdz('nawigacja: Escape cofa o jedną kartę', await tekst(s, '#karta h2') === 'Koło i opona', await tekst(s, '#karta h2'));
-    await s.click('#wroc');
+    await s.click('#panel #wroc');
     await s.click('[data-k=dane]');
     await s.click('[data-k=zmien-1]');
     await s.click('#karta .wybor label:has-text("asfalt")');

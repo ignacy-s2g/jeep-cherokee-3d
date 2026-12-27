@@ -60,6 +60,8 @@ Zakryj tablicę rejestracyjną i numer VIN, nie są mi potrzebne. Zdjęcia słu�
 
 **Gęstsza siatka: 27 grudnia 2026.** Model ma 331 tys. trójkątów zamiast 167 tys. Gładkie krawędzie, na których z bliska widać kanty (załamanie ponad 18°), to 7,6% długości zamiast 15,7%. Model wczytuje się spakowany: 3,5 MB zamiast 4,5 MB. Szukanie części pod palcem trwa w teście najwyżej 2 ms, wcześniej do 5 ms. Przy okazji zniknęły: blacha przebijająca pas przedni pod reflektorem, szpara nad tylną lampą, kanciaste lusterka i linia na poszerzeniu nadkola.
 
+**Karty, ruch i dotyk: 27 grudnia 2026.** Karty i kroki przewodnika wjeżdżają z prawej i tą samą drogą wracają. Cofnięcie w połowie zawraca kartę z miejsca, w którym jest, bez skoku. Zakładki i przejście z części na część się przenikają. Okno „Kolor” wyrasta z przycisku, a powiadomienie wysuwa się zza paska zakładek. Przyciski zmieniają wygląd w chwili dotknięcia, wiersze listy po 60 ms, żeby nie migały przy przewijaniu, a część na aucie po 80 ms dostaje żółty kontur. Odsunięcie palca niczego nie otwiera. Przy włączonym „Ogranicz ruch” nic się nie przesuwa, zostaje samo przenikanie. Pilnuje tego `tests/karty.cjs`.
+
 ## Etap 1. Terminy i przypomnienia
 
 **Start na telefonie (liczby przykładowe):**
@@ -210,6 +212,7 @@ Co to jest i po co, skąd termin, narzędzia, płyn i ilość, moment dokręcani
 | `app/js/main.js` | start i nawigacja; w etapie 1 spina zapis, zadania i scenę |
 | `app/js/scene.js` | model, światło, wybór części; w etapie 1 widok „Spód” i części z zadań |
 | `app/js/ruch.js`, `gesty.js` | sprężyny i ślizg liczone wzorem, obracanie i przybliżanie auta |
+| `app/js/arkusz.js`, `przejscia.js`, `nacisk.js` | panel na telefonie, ruch kart i okien, reakcja przycisków na dotyk |
 | `app/js/ui.js` | lista części, karta części, lakiery |
 | `app/js/schedule.js`, `vin.js`, `store.js`, `tasks.js` | **nowe w etapie 1:** terminy, VIN, zapis, ekrany zadań |
 | `app/data/parts.json` | karty części; w etapie 1 dochodzą części pod autem i powiązane zadania |

@@ -179,7 +179,7 @@ module.exports = ({sprawdz, uklad}) => {
     const otwarta = await karta();
     sprawdz('pierwszy ruch: drżący palec na górze listy dalej otwiera wiersz', g.zatrzymane[0] && g.koniec && otwarta === await s.evaluate(() => document.querySelector('#teraz [data-zadanie] span').firstChild.data), JSON.stringify([g, otwarta]));
     sprawdz('pierwszy ruch: i nie rusza arkusza', blisko((await stan(s)).wys, H.polowa, .6), `${(await stan(s)).wys}`);
-    await nacisnij('#wroc');
+    await nacisnij('#panel #wroc');
     await klatki(40);
     g = await gest(wiersz, [[0, -1], [0, -12]]);
     sprawdz('pierwszy ruch: w górę przy połowie ekranu należy do listy', !g.zatrzymane.some(Boolean) && !g.koniec, JSON.stringify(g));
@@ -271,7 +271,7 @@ module.exports = ({sprawdz, uklad}) => {
     sprawdz('pisanie: w chwili ustawienia kursora pole jest w górnej części ekranu', kursor && kursor.y < kursor.dol * .4 && kursor.y > 64, JSON.stringify(kursor));
     sprawdz('pisanie: kursor stoi od razu tam, gdzie pole zostanie', kursor && blisko(kursor.y, tor.at(-1), 1.5), `${kursor?.y} ${tor.at(-1)}`);
     sprawdz('pisanie: pole nie skacze spod palca', blisko(tor[0], pole.gora, 1.5) && kroki.every(k => k < .5 && k > -45), `${pole.gora} → ${tor.slice(0, 6).map(y => y.toFixed(0)).join(' ')}`);
-    await nacisnij('#wroc');
+    await nacisnij('#panel #wroc');
     await klatki(60);
     sprawdz('pisanie: po zamknięciu karty arkusz wraca na poprzednią wysokość', blisko((await stan(s)).wys, H.polowa, .6), `${(await stan(s)).wys}`);
 

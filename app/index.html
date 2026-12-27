@@ -14,6 +14,7 @@
 <main id="app">
   <section id="scena" data-widok="nadwozie" aria-label="Model auta">
     <canvas id="plotno" role="img" aria-label="Jeep Cherokee w garażu, model 3D. Wszystkie części są też na liście obok."></canvas>
+    <canvas id="dawny" aria-hidden="true"></canvas>
     <svg id="linie" aria-hidden="true"><path id="odnosnik" d=""/><circle id="cel" r="0"/></svg>
     <div id="kropki" aria-hidden="true"></div>
     <div id="numery" aria-hidden="true"></div>
@@ -69,16 +70,18 @@
 
   <div id="arkusz">
     <button id="uchwyt" type="button" aria-controls="panel"></button>
-    <section id="panel" aria-label="Opieka i części">
-      <div id="auto">
-        <section id="teraz"></section>
-        <div id="stan-auta"></div>
-        <div id="lista"></div>
-      </div>
-      <div id="zadania" hidden></div>
-      <div id="historia" hidden></div>
-      <article id="karta" hidden></article>
-    </section>
+    <div id="srodek">
+      <section id="panel" aria-label="Opieka i części">
+        <div id="auto">
+          <section id="teraz"></section>
+          <div id="stan-auta"></div>
+          <div id="lista"></div>
+        </div>
+        <div id="zadania" hidden></div>
+        <div id="historia" hidden></div>
+        <article id="karta" hidden></article>
+      </section>
+    </div>
   </div>
   <div id="powiadomienie" role="status"></div>
 </main>

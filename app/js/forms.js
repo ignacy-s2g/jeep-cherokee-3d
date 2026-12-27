@@ -202,8 +202,9 @@ export function kartaPrzewodnika(app, k) {
 
   function rysuj(nowy) {
     k.punkt = punkty[ktory]?.id;
+    if (nowy) k.el = k.el.cloneNode(false);                    // poprzedni krok jeszcze odjeżdża
     if (ktory === punkty.length) koniec(); else punkt(punkty[ktory]);
-    if (nowy) app.nowyEkran(k);
+    if (nowy) app.nowyEkran(k, ktory); else k.ekran = ktory;
   }
   function punkt(p) {
     const c = app.czesc(p.czesc), {profil} = magazyn.stan, pola = p.pole && POLA[p.pole](profil);
@@ -310,10 +311,11 @@ export function kartaStartu(app, k) {
       k.krok++;
       rysuj(true);
     };
+    if (nowy) k.el = k.el.cloneNode(false);                    // poprzedni krok jeszcze odjeżdża
     podmien(k.el, powrot(app), !k.jeden && el('p', {class: 'cicho'}, `Krok ${k.krok + 1} z ${KROKI.length}`), el('h2', {tabindex: '-1'}, tytul), wstep && el('p', {}, wstep),
       el('form', {novalidate: '', onsubmit: e => { e.preventDefault(); idz(zapisz); }}, ...tresc,
         el('div', {class: 'akcje'}, dalej, bez && el('button', {type: 'button', class: 'drugi', onclick: () => idz(bez)}, 'Nie wiem'), k.krok > 0 && !k.jeden && el('button', {type: 'button', class: 'odnosnik', onclick: () => { k.krok--; rysuj(true); }}, 'Wróć'), komunikat)));
-    if (nowy) app.nowyEkran(k);
+    if (nowy) app.nowyEkran(k, k.krok); else k.ekran = k.krok;
   }
   const blad = t => { throw {tekst: t}; };
 

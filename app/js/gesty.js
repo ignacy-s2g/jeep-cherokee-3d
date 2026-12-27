@@ -5,6 +5,7 @@ import {stworzOs, stworzSlad} from './ruch.js';
 
 const RAD = Math.PI / 180, OBROT = 2 * Math.PI;
 const DOTKNIECIE = {px: 8, ms: 600};                          // dalej albo dłużej: to już nie jest dotknięcie
+const NACISK = 80;                                            // ms: tyle palec leży w miejscu, zanim część pod nim się zaznaczy
 const BLACHA = [.12, .35];                                    // jak daleko od środka obrotu bywa blacha pod palcem, w odległościach kamery
 const LUZ = {el: 4 * RAD, lr: .16};                           // o tyle da się naciągnąć granicę: kąt i logarytm odległości
 
@@ -13,8 +14,9 @@ const miedzy = (x, a, b) => Math.min(b, Math.max(a, x));
 /**
  * granice: {el: [od, do], r: [od, do]}, kąty w radianach, odległości w metrach.
  * trafiony(x, y, rodzaj): punkt auta pod palcem, jeśli jakiś jest. podloga(): poziom, pod który kamera nie schodzi.
+ * naNacisk(tak): palec leży i po puszczeniu coś wybierze albo już nie.
  */
-export function stworzOrbite({canvas, kamera, trafiony, podloga, spokojnie, odswiez, naDotkniecie, naWlasnyKadr}) {
+export function stworzOrbite({canvas, kamera, trafiony, podloga, spokojnie, odswiez, naNacisk, naDotkniecie, naWlasnyKadr}) {
   const az = stworzOs(), el = stworzOs(0, {luz: LUZ.el}), lr = stworzOs(0, {luz: LUZ.lr});
   const srodek = [stworzOs(), stworzOs(), stworzOs()], osie = [az, el, lr, ...srodek];
   let dom = {az: 0, el: 0, lr: 0, cel: [0, 0, 0]};            // dokąd leci kamera; az = null, gdy kąt wybrał palec
@@ -66,18 +68,26 @@ export function stworzOrbite({canvas, kamera, trafiony, podloga, spokojnie, odsw
   // Złapane daleko poza granicą, na przykład w locie spod auta: do puszczenia palca granica jest tam, gdzie kamera.
   const zTegoMiejsca = (os, [a, b], luz) => os.granice(os.x < a - luz ? os.x : a, os.x > b + luz ? os.x : b);
   const odstep = () => { const [a, b] = [...palce.values()]; return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)); };
+  // Wybór widać, zanim palec się podniesie. Cofa go obrót, drugi palec i zbyt długie przytrzymanie.
+  let naciskId = 0, nacisniete = false;
+  function nacisk(tak) {
+    clearTimeout(naciskId);
+    if (tak) naciskId = setTimeout(() => { nacisniete = true; naNacisk(true); naciskId = setTimeout(nacisk, DOTKNIECIE.ms - NACISK); }, NACISK);
+    else if (nacisniete) { nacisniete = false; naNacisk(false); }
+  }
 
   canvas.addEventListener('pointerdown', e => {
     if (e.button || palce.size > 1) return;                   // prawy przycisk i trzeci palec nic nie robią
     palce.set(e.pointerId, {x: e.clientX, y: e.clientY});
     try { canvas.setPointerCapture(e.pointerId); } catch { /* palec zdążył się podnieść */ }
-    if (palce.size === 2) { dotyk.wiele = true; rozstaw = odstep(); return; }
+    if (palce.size === 2) { dotyk.wiele = true; rozstaw = odstep(); nacisk(false); return; }
     dotyk = {x: e.clientX, y: e.clientY, t: e.timeStamp};
     slad.od(e.clientX, e.clientY, e.timeStamp);
     zTegoMiejsca(el, zakres.el, LUZ.el);
     zTegoMiejsca(lr, zakres.lr, LUZ.lr);
     for (const o of osie) o.zlap();
     zmierzBlache(e);
+    nacisk(true);
     canvas.classList.add('trzyma');
   });
   canvas.addEventListener('pointermove', e => {
@@ -92,7 +102,7 @@ export function stworzOrbite({canvas, kamera, trafiony, podloga, spokojnie, odsw
       slad.dodaj(p.x, p.y, e.timeStamp);
       az.ciagnij(-dx * k);
       el.ciagnij(dy * k);
-      if (!dotyk.obrot && Math.hypot(p.x - dotyk.x, p.y - dotyk.y) > DOTKNIECIE.px) { dotyk.obrot = true; naWlasnyKadr(); }
+      if (!dotyk.obrot && Math.hypot(p.x - dotyk.x, p.y - dotyk.y) > DOTKNIECIE.px) { dotyk.obrot = true; nacisk(false); naWlasnyKadr(); }
     } else {
       const teraz = odstep();
       lr.ciagnij(Math.log(rozstaw / teraz));
@@ -110,6 +120,7 @@ export function stworzOrbite({canvas, kamera, trafiony, podloga, spokojnie, odsw
     }
     const d = dotyk, k = naPiksel(), v = e.type === 'pointerup' && !spokojnie() ? slad.predkosc(e.timeStamp) : {x: 0, y: 0};
     dotyk = null;
+    nacisk(false);
     canvas.classList.remove('trzyma');
     el.granice(...zakres.el);
     lr.granice(...zakres.lr);

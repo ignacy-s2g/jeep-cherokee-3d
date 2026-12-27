@@ -112,7 +112,7 @@ async function przeglad(b, srv, opis, claude) {
       await dotknij(s, g.x, g.y);
       if ((await stan(s)).czesc === id) trafione++;
       else console.log(`       ${opis}, ${widok}: kropka ${id} otwiera ${(await stan(s)).czesc}`);
-      if ((await stan(s)).czesc) await s.click('#wroc');
+      if ((await stan(s)).czesc) await s.click('#panel #wroc');
       await spokoj(s);
     }
     sprawdz(`${opis}: ${widok}, każda kropka otwiera swoją część`, trafione === kropki.length, `${trafione} z ${kropki.length}`);
@@ -159,12 +159,12 @@ async function drobne(b, srv) {
     await s.click('#lista [data-czesc="wal_tylny"]');
     await spokoj(s);
     sprawdz('prześwietlenie: część spod auta zostaje w prześwietleniu', (await stan(s)).rentgen && (await stan(s)).czesc === 'wal_tylny');
-    await s.click('#wroc');
+    await s.click('#panel #wroc');
     await s.click('#lista [data-czesc="lampa_tyl"]');
     await spokoj(s);
     sprawdz('prześwietlenie: część z blachy je wyłącza', !(await stan(s)).rentgen && await s.getAttribute('#rentgen', 'aria-pressed') === 'false');
     sprawdz('po powrocie ze spodu kamera jest nad posadzką', await y() > 0, `y = ${await y()}`);
-    await s.click('#wroc');
+    await s.click('#panel #wroc');
     await s.click('#rentgen');
     await s.click('#lista [data-czesc="alternator"]');
     await spokoj(s);
@@ -294,7 +294,7 @@ async function drobne(b, srv) {
     sprawdz('bez 3D: wyjaśnienie nie zasłania przycisków widoków', await osobno(s), 'nachodzą na siebie');
     await s.click('#lista [data-czesc="plyn_hamulcowy"]');
     sprawdz('bez 3D: karta się otwiera', await naglowek(s) === 'Płyn hamulcowy');
-    await s.click('#wroc');
+    await s.click('#panel #wroc');
     sprawdz('bez 3D: lista wraca', await s.isVisible('#lista'));
     await k.close();
   }
@@ -372,7 +372,7 @@ async function numery(b, srv) {
       await dotknij(s, n.x, n.y);
       const nazwa = await naglowek(s), ma = lista[n.nr - 1].replace(/\u00a0/g, ' ');
       sprawdz(`numery, ${widok}: ${n.nr} otwiera „${ma}”`, nazwa === ma, nazwa);
-      if (await s.isVisible('#wroc')) await s.click('#wroc');
+      if (await s.isVisible('#panel #wroc')) await s.click('#panel #wroc');
       await s.click(`#widoki [data-widok=${widok}]`);
       await spokoj(s);
     }
@@ -381,15 +381,15 @@ async function numery(b, srv) {
   await k.close();
 }
 
-const ekrany = require('./ekrany.cjs')({sprawdz, stan}), gesty = require('./gesty.cjs')({sprawdz}), arkusz = require('./arkusz.cjs')({sprawdz, uklad});
+const ekrany = require('./ekrany.cjs')({sprawdz, stan}), gesty = require('./gesty.cjs')({sprawdz}), arkusz = require('./arkusz.cjs')({sprawdz, uklad}), kartyWRuchu = require('./karty.cjs')({sprawdz});
 const kolejno = (...lista) => async (b, srv) => { for (const f of lista) await f(b, srv); };
 const ekrany_a = kolejno(ekrany.start, ekrany.przebieg), ekrany_b = ekrany.zrobione, ekrany_c = kolejno(ekrany.dwaokna, ekrany.historia), ekrany_d = kolejno(ekrany.bezzapisu, ekrany.nawigacja);
 
 const CZESCI = {
   telefon: (b, srv) => karty(b, srv, 'telefon', 0), telefon2: (b, srv) => karty(b, srv, 'telefon', 1),
   laptop: (b, srv) => karty(b, srv, 'laptop', 0), laptop2: (b, srv) => karty(b, srv, 'laptop', 1),
-  przeglad: async (b, srv) => { await przeglad(b, srv, 'telefon', {}); await przeglad(b, srv, 'laptop', {baza: przyklad()}); await numery(b, srv); },
-  drobne, rozmiary, ekrany_a, ekrany_b, ekrany_c, ekrany_d, przewodnik: ekrany.przewodnik, ...gesty, ...arkusz,
+  przeglad_telefon: (b, srv) => przeglad(b, srv, 'telefon', {}), przeglad_laptop: (b, srv) => przeglad(b, srv, 'laptop', {baza: przyklad()}), numery,
+  drobne, rozmiary, ekrany_a, ekrany_b, ekrany_c, ekrany_d, przewodnik: ekrany.przewodnik, ...gesty, ...arkusz, ...kartyWRuchu,
 };
 
 async function jedna(nazwa) {

@@ -7,6 +7,8 @@ import {kartaGotowe, kartaPrzewodnika, kartaStartu, kartaZrobione, panelPrzebieg
 import {kartaDanych, kartaOdczytu, kartaWpisu, przypomnienie, rysujHistorie} from './history.js';
 import {stworzZdjecia} from './photos.js';
 import {stworzArkusz} from './arkusz.js';
+import {stworzPrzejscia, stworzWysuwanie} from './przejscia.js';
+import {sluchajNacisku} from './nacisk.js';
 
 const $ = id => document.getElementById(id);
 const KLUCZ = 'jeep.wyglad';
@@ -25,6 +27,8 @@ if (!LAKIERY.some(l => l.kod === wyglad.lakier)) wyglad.lakier = 'TCN';
 
 let scena = null, widok = 'nadwozie', rentgen = false, uklad = '';
 const arkusz = stworzArkusz({arkusz: $('arkusz'), uchwyt: $('uchwyt'), panel: $('panel'), scena: $('scena'), pasek: $('widoki'), naRuch: () => scena?.zaslonieto()});
+const przejscia = stworzPrzejscia($('panel'), 'auto');
+sluchajNacisku();
 
 const [dane, tresc, wartosci] = await Promise.all(['parts', 'tasks', 'specs'].map(n => fetch(`data/${n}.json`).then(r => r.json()))).catch(() => {
   blad3D('Nie udało się wczytać opisów. Sprawdź połączenie i odśwież stronę.');
@@ -58,7 +62,7 @@ window.claude?.use?.('downloads').then(p => { pliki = p; }, () => {});
 const ZAKLADKI = {auto: 'Auto', zadania: 'Zadania', historia: 'Historia'};
 const KARTY = {czesc: kartaCzesci, zadanie: kartaZadania, uwaga: kartaUwagi, zrobione: kartaZrobione, przewodnik: kartaPrzewodnika, start: kartaStartu, gotowe: kartaGotowe, dane: kartaDanych, wpis: kartaWpisu, odczyt: kartaOdczytu};
 const zakladki = Object.fromEntries(Object.keys(ZAKLADKI).map(n => [n, {stos: [], przewiniecie: 0}]));
-let zakladka = 'auto', naScenie = null;
+let zakladka = 'auto', naScenie = null, ileKart = 0;
 const stos = () => zakladki[zakladka].stos, wierzch = () => stos().at(-1);
 
 function kartaCzesci(app, k) {
@@ -80,11 +84,11 @@ function zapamietaj() {                                        // skąd odchodzi
 function otworz(k) {
   zapamietaj();
   dodaj(k);
-  pokaz();
+  pokaz('wjazd');
   arkusz.odslon();
 }
 function dodaj(k) {
-  const nowa = {...k, el: el('div', {class: 'widok', 'data-rodzaj': k.rodzaj})};
+  const nowa = {...k, nr: ++ileKart, el: el('div', {class: 'widok', 'data-rodzaj': k.rodzaj})};
   stos().push(nowa);
   try { nowa.widok = KARTY[k.rodzaj](app, nowa); } catch (e) { stos().pop(); throw e; }
 }
@@ -95,38 +99,40 @@ function wroc(k = wierzch(), idZadania) {
     if (i < 0) continue;
     const zZadaniem = idZadania && s[i - 1]?.rodzaj === 'zadanie' && s[i - 1].id === idZadania ? 1 : 0, bylWierzch = wierzch();
     s.splice(i - zZadaniem, 1 + zZadaniem);
-    if (wierzch() !== bylWierzch) pokaz(true); else ustawPowrot();
+    if (wierzch() !== bylWierzch) pokaz('powrot', true); else ustawPowrot();
     return;
   }
 }
-function zastap(k, nowa) {
+function zastap(k, nowa, jak = 'wjazd') {
   stos().splice(stos().indexOf(k), 1);
   dodaj(nowa);
-  pokaz();
+  pokaz(jak);
   arkusz.odslon();
 }
 function zmienZakladke(nazwa) {
   arkusz.odslon();
   if (nazwa === zakladka && !stos().length) return $('panel').scrollTo({top: 0, behavior: 'smooth'});
-  if (nazwa === zakladka) stos().length = 0; else zapamietaj();
+  const taSama = nazwa === zakladka;
+  if (taSama) stos().length = 0; else zapamietaj();
   zakladka = nazwa;
-  pokaz(true);
+  pokaz(taSama ? 'powrot' : 'przenikanie', true);
 }
 function ustawPowrot() {
   const napis = wierzch()?.el.querySelector('#wroc span');
   if (napis) napis.textContent = dokad();
 }
-/** Pokazuje wierzch stosu albo samą zakładkę. `zPowrotem`: przewinięcie i fokus wracają tam, gdzie były. */
-function pokaz(zPowrotem) {
+/** Pokazuje wierzch stosu albo samą zakładkę. `jak`: patrz przejscia.js. `zPowrotem`: przewinięcie i fokus wracają tam, gdzie były. */
+function pokaz(jak, zPowrotem) {
   const k = wierzch(), cel = k ? $('karta') : $(zakladka);
   if (k?.widok.odswiez) {
     k.widok.odswiez();
     if (wierzch() !== k) return;                               // karta zamknęła się sama, bo jej wpis zniknął
   }
-  for (const n of Object.keys(ZAKLADKI)) $(n).hidden = !!k || n !== zakladka;
+  przejscia.zmien(k ? klucz(k) : zakladka, jak, () => {
+    for (const e of $('panel').children) e.hidden = e !== cel;
+    $('karta').replaceChildren(...(k ? [k.el] : []));
+  });
   for (const b of $('zakladki').children) if (b.dataset.zakladka === zakladka) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-  $('karta').hidden = !k;
-  $('karta').replaceChildren(...(k ? [k.el] : []));
   if (!k) rysujZakladke();
   ustawPowrot();
   const {przewiniecie = 0, skad} = k ?? zakladki[zakladka];
@@ -138,9 +144,14 @@ function pokaz(zPowrotem) {
   $('podpowiedz').hidden = !!k || $('podpowiedz').dataset.byla === '1' || !scena;
   ustawScene();
 }
-/** Ta sama karta, następny krok: przewodnik i pierwsze pytania. */
-function nowyEkran(k) {
-  if (wierzch() !== k) return;
+const klucz = k => `${k.nr}.${k.ekran ?? 0}`;
+/** Ta sama karta, inny krok przewodnika albo pierwszych pytań. Karta ma już dla niego nowy `el`. */
+function nowyEkran(k, nr) {
+  const widac = przejscia.klucz === klucz(k), dalej = nr >= k.ekran;
+  k.ekran = nr;
+  k.przewiniecie = 0;
+  if (!widac) return;                                          // krok zmienił się, zanim karta weszła na ekran
+  przejscia.zmien(klucz(k), dalej ? 'wjazd' : 'powrot', () => $('karta').replaceChildren(k.el));
   $('panel').scrollTop = 0;
   k.el.querySelector('h2')?.focus({preventScroll: true});
   arkusz.poPisaniu();
@@ -170,14 +181,23 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) odsw
 /* ---------- powiadomienie z „Cofnij” ---------- */
 
 let gasnie = null, potemZrob = null;
-function schowaj() {
+// Wysuwa się zza paska zakładek i tam wraca.
+const wysuwane = stworzWysuwanie((ile, spokojnie) => {
+  $('powiadomienie').style.translate = spokojnie || ile === 1 ? '' : `0 calc(${(1 - ile).toFixed(4)} * (100% + 12px))`;
+  $('powiadomienie').style.opacity = spokojnie ? ile.toFixed(3) : '';
+}, () => $('powiadomienie').replaceChildren());
+function zakoncz() {
   clearTimeout(gasnie);
-  $('powiadomienie').replaceChildren();
   potemZrob?.();
   potemZrob = null;
 }
+function schowaj() {
+  zakoncz();
+  $('powiadomienie').inert = true;
+  wysuwane.schowaj();
+}
 function powiadom(tekst, cofnij, potem) {
-  schowaj();
+  zakoncz();
   potemZrob = potem ?? null;
   const przycisk = cofnij && el('button', {type: 'button', onclick: async () => {
     clearTimeout(gasnie);
@@ -185,7 +205,9 @@ function powiadom(tekst, cofnij, potem) {
     potemZrob = null;
     try { await cofnij(); powiadom('Cofnięte.'); } catch (blad) { powiadom(opisBledu(blad)); }
   }}, 'Cofnij');
-  $('powiadomienie').append(el('span', {}, tekst), ...(przycisk ? [przycisk] : []));
+  $('powiadomienie').replaceChildren(el('span', {}, tekst), ...(przycisk ? [przycisk] : []));
+  $('powiadomienie').inert = false;
+  wysuwane.pokaz();
   const czekaj = () => { gasnie = setTimeout(() => $('powiadomienie').matches(':focus-within, :hover') ? czekaj() : schowaj(), cofnij ? 9000 : 4500); };
   czekaj();
 }
@@ -227,7 +249,7 @@ function pokazWidok(nazwa) {
   $('podpowiedz').dataset.byla = '1';
   if (wierzch()?.rodzaj === 'czesc') {
     while (wierzch()?.rodzaj === 'czesc') stos().pop();
-    pokaz(true);
+    pokaz('powrot', true);
     widok = nazwa;
   }
   naScenie = null;
@@ -244,7 +266,7 @@ function uloz() {                                              // true, gdy kole
 }
 function dotknietaCzesc(id, obiekt) {                          // część po części: nowa karta zastępuje poprzednią
   $('podpowiedz').dataset.byla = '1';
-  if (wierzch()?.rodzaj === 'czesc') zastap(wierzch(), {rodzaj: 'czesc', id, obiekt}); else otworz({rodzaj: 'czesc', id, obiekt});
+  if (wierzch()?.rodzaj === 'czesc') zastap(wierzch(), {rodzaj: 'czesc', id, obiekt}, 'przenikanie'); else otworz({rodzaj: 'czesc', id, obiekt});
 }
 let numery = [], ostatnieNumery = '';
 function ustawNumery() {
@@ -279,7 +301,7 @@ $('widoki').addEventListener('click', e => {
 $('rentgen').addEventListener('click', () => przeswietl(!rentgen));
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (!$('kolory').hidden) { zamknijKolory(); $('lakier').focus(); }
+  if (koloryOtwarte) { zamknijKolory(); $('lakier').focus(); }
   else if (document.activeElement.matches('input, textarea, select')) document.activeElement.blur();
   else if (wierzch()) wroc();
 });
@@ -288,9 +310,26 @@ magazyn.start();
 
 /* ---------- lakier i grill ---------- */
 
+let koloryOtwarte = false;
+// Okno wyrasta z przycisku „Kolor” i tam wraca.
+const okno = stworzWysuwanie((ile, spokojnie) => {
+  $('kolory').style.scale = spokojnie || ile === 1 ? '' : (.3 + .7 * ile).toFixed(4);
+  $('kolory').style.opacity = ile === 1 ? '' : Math.min(1, ile * (spokojnie ? 1 : 1.6)).toFixed(3);
+}, () => { $('kolory').hidden = true; });
+function otworzKolory() {
+  const w = $('kolory'), p = $('lakier').getBoundingClientRect(), s = $('scena').getBoundingClientRect();
+  koloryOtwarte = true;
+  w.hidden = w.inert = false;
+  w.style.transformOrigin = `${p.x + p.width / 2 - s.x - w.offsetLeft}px ${p.y + p.height / 2 - s.y - w.offsetTop}px`;
+  $('lakier').setAttribute('aria-expanded', 'true');
+  okno.pokaz();
+}
 function zamknijKolory() {
-  $('kolory').hidden = true;
+  if (!koloryOtwarte) return;
+  koloryOtwarte = false;
+  $('kolory').inert = true;
   $('lakier').setAttribute('aria-expanded', 'false');
+  okno.schowaj();
 }
 function ustawLakier() {
   const l = LAKIERY.find(x => x.kod === wyglad.lakier);
@@ -321,11 +360,7 @@ function zProfilu() {                                          // kolor wybrany 
 pokazLakiery();
 $('grill').checked = wyglad.grillWKolorze;
 $('grill').addEventListener('change', e => { zmienWyglad({grillWKolorze: e.target.checked}); scena?.grill(wyglad.grillWKolorze); });
-$('lakier').addEventListener('click', () => {
-  const otworz = $('kolory').hidden;
-  $('kolory').hidden = !otworz;
-  $('lakier').setAttribute('aria-expanded', otworz);
-});
+$('lakier').addEventListener('click', () => { if (koloryOtwarte) zamknijKolory(); else otworzKolory(); });
 // Okno koloru zamyka dotknięcie czegokolwiek innego.
 for (const co of ['pointerdown', 'focusin']) document.addEventListener(co, e => { if (!e.target.closest?.('#kolory, #lakier')) zamknijKolory(); }, true);
 $('plotno').addEventListener('pointerdown', () => { $('podpowiedz').hidden = true; $('podpowiedz').dataset.byla = '1'; });
@@ -342,7 +377,7 @@ try {
   const {stworzScene} = await import('./scene.js');
   scena = await stworzScene({
     canvas: $('plotno'), zaslona: arkusz.zaslona,
-    nakladka: {kropki: $('kropki'), numery: $('numery'), metka: $('metka'), odnosnik: $('odnosnik'), cel: $('cel'), przycisk: $('przybory'), pasek: $('widoki')},
+    nakladka: {dawny: $('dawny'), kropki: $('kropki'), numery: $('numery'), metka: $('metka'), odnosnik: $('odnosnik'), cel: $('cel'), przycisk: $('przybory'), pasek: $('widoki')},
     dane,
     // Nad wysokim arkuszem został tylko pasek sceny: dotknięcie ją odsłania, zamiast wybierać część, której prawie nie widać.
     naDotyk: () => {
@@ -399,7 +434,7 @@ async function odtworz(d) {
     for (const k of lista) try { dodaj(k); } catch { break; }  // np. wpis usunięty na drugim urządzeniu
   }
   zakladka = zakladki[d.zakladka] ? d.zakladka : 'auto';
-  pokaz(true);
+  pokaz(null, true);
   if (d.km != null) przebieg.przywroc(d.km);
   for (const [gdzie, w] of d.pola ?? []) {
     const p = $('karta').querySelector(gdzie);

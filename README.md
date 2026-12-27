@@ -20,6 +20,7 @@ Działa: model 3D z opisanymi częściami, terminy serwisu, kontrola miesięczna
 | `app/js/scene.js`, `gesty.js`, `ruch.js` | scena 3D, obracanie i przybliżanie palcem, sprężyny i ślizg |
 | `app/js/rozpakuj.js`, `kawalki.js` | rozpakowanie modelu i szybkie szukanie części pod palcem |
 | `app/js/arkusz.js` | panel na telefonie: arkusz, który idzie za palcem i staje na trzech wysokościach |
+| `app/js/przejscia.js`, `nacisk.js` | ruch kart, zakładek, okna koloru i powiadomień; przyciski, które reagują pod palcem |
 | `app/js/tasks.js`, `forms.js`, `history.js`, `photos.js` | ekrany: zadania i przewodnik, formularze, historia i dane auta, zdjęcia |
 | `model/` | skrypty, które budują model 3D, i gotowy `xj.glb` do podglądu |
 | `tests/` | testy liczenia i strony w Chromium. `udawany-claude.js` zastępuje bazę, pliki i zdjęcia z Claude |
