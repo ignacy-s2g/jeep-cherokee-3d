@@ -20,7 +20,7 @@ const WIDOKI = {
 const GRANICE = {spod: [-86 * RAD, 30 * RAD], inne: [1.5 * RAD, 82 * RAD]};
 
 // Prześwietlenie: blacha zostaje samym zarysem, pełne są napęd, koła i to, co pod maską i pod autem.
-const PELNE = /^(kolo_|hamulec_|silnik$|osprzet$|weze$|wiazki$|zawieszenie$)/;
+const PELNE = /^(kolo_|hamulec_|silnik$|osprzet$|weze$|wiazki$|zawieszenie$|abs_blok$|tempomat$|podporka$)/;
 const PODLOGA = /^(tlo|podloga|zaslona)$/;
 
 const css = nazwa => getComputedStyle(document.documentElement).getPropertyValue(nazwa).trim();
@@ -225,7 +225,25 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
   for (const m of wzorce.values()) zPrzygaszeniem(m);
   for (const s of siatki) s.userData.material = wzorce.get(s.material.name);
 
-  const maska = auto.getObjectByName('maska');
+  const maska = auto.getObjectByName('maska'), podporka = auto.getObjectByName('podporka');
+  // Podpórka: pręt stałej długości na osi przy błotniku. Drugi koniec opiera się o maskę i sunie po niej, gdy maska się podnosi.
+  const pret = podporka && (() => {
+    const pol = podporka.scale.y, os = new T.Vector3(0, pol, 0).applyQuaternion(podporka.quaternion), pion = new T.Vector3(0, 1, 0);
+    const stopa = podporka.position.clone().sub(os), koniec = podporka.position.clone().add(os), a = new T.Vector3(), d = new T.Vector3();
+    const wzdluz = new T.Vector3(-.64, 1, .06).sub(koniec).normalize();
+    return {
+      stopa,
+      ustaw() {
+        a.copy(koniec).sub(maska.position).applyQuaternion(maska.quaternion).add(maska.position).sub(stopa);
+        d.copy(wzdluz).applyQuaternion(maska.quaternion);
+        const b = a.dot(d), s = -b - Math.sqrt(Math.max(0, b * b - a.lengthSq() + 4 * pol * pol));
+        a.addScaledVector(d, s).normalize();
+        podporka.quaternion.setFromUnitVectors(pion, a);
+        podporka.position.copy(stopa).addScaledVector(a, pol);
+      },
+    };
+  })();
+  function ustawMaske(kat) { maska.rotation.x = kat; pret?.ustaw(); }
   const duch = kontur();
   const wyroznione = new Map();
   const wyroznij = m => {
@@ -398,7 +416,7 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
   const petla = stworzPetle(1, klatka);
   function odswiez() { petla.rusz(); }
   function klatka(dt, t) {
-    if (!osMaski.stoi) { osMaski.krok(dt); maska.rotation.x = osMaski.x; }
+    if (!osMaski.stoi) { osMaski.krok(dt); ustawMaske(osMaski.x); }
     if (!osPodnosnika.stoi) { osPodnosnika.krok(dt); unies(osPodnosnika.x); }
     orbita.krok(dt);
     kadr();
@@ -656,7 +674,7 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
   function rusz(os, na, odpowiedz, pokaz) {
     if (spokojnie.matches) { os.ustaw(na); pokaz(na); } else if (os.cel !== na) os.lec(na, odpowiedz);
   }
-  const ruszMaske = otwarta => rusz(osMaski, otwarta ? MASKA_OTWARTA : 0, 620, x => { maska.rotation.x = x; });
+  const ruszMaske = otwarta => rusz(osMaski, otwarta ? MASKA_OTWARTA : 0, 620, ustawMaske);
 
   // Auto jedzie w górę: tak naprawdę opada garaż, więc wszystkie punkty na aucie zostają na swoich miejscach.
   function unies(k) {
@@ -731,9 +749,11 @@ export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naW
       spokoj: () => !wRuchu() && !zmiana && !petla.czeka && kropkiGotowe,
       kamera: id => doCzesci(czesci.get(id), klucz(czesci.get(id)), 0),
       poz: () => kamera.position.toArray(),
+      ustaw: k => { orbita.ustaw(k); odswiez(); },
       orbita: () => ({...orbita.teraz(), leci: orbita.leci, maska: osMaski.x, podnosnik: osPodnosnika.x}),
       dotkniete: (x, y) => trafienie(x, y)?.point.toArray(),
       naEkran: p => naEkran(new T.Vector3(...p)),
+      podporka: () => [pret.stopa, podporka.position.clone().multiplyScalar(2).sub(pret.stopa)].map(p => p.toArray()),
       widno: () => ({wys, zakryte, dol}),
       kolory: () => ['lakier', 'grill'].map(n => '#' + wzorce.get(n).color.getHexString()),
       kropki: () => kropki.filter(k => k.i.classList.contains('widac')).map(k => k.c.id),

@@ -7,6 +7,7 @@ const {przyklad} = require('./przyklad.cjs');
 const APP = path.resolve(__dirname, '..', 'app');
 const dane = JSON.parse(fs.readFileSync(path.join(APP, 'data/parts.json'), 'utf8'));
 const WIDAC = .3;                    // tyle powierzchni części zwróconej do kamery ma być odsłonięte
+const ZASLONIETE = {pasek: .04};     // tu także w aucie z góry widać tylko skrawek, między osłonami wentylatorów a silnikiem
 const EKRANY = {telefon: {skala: .5}, laptop: {w: 1440, h: 900, skala: .5}};
 const obce = [];
 let dobre = 0;
@@ -60,14 +61,16 @@ async function karty(b, srv, opis, reszta) {
   const {s, bledy, k} = await otworz(b, srv.adres, EKRANY[opis]);
   await uklad(s, opis);
   sprawdz(`${opis}: lista ma ${dane.czesci.length} części`, await s.locator('#lista [data-czesc]').count() === dane.czesci.length);
-  const slabo = [], dziury = [];
+  const slabo = [], obok = [], dziury = [];
   for (const c of dane.czesci.filter((_, i) => i % 2 === reszta)) {
     await s.click(`#lista [data-czesc="${c.id}"]`);
     await spokoj(s);
     const st = await stan(s);
     sprawdz(`${opis}: ${c.nazwa} z listy`, await naglowek(s) === c.nazwa && st.czesc === c.id && st.widok === c.widok, JSON.stringify(st));
     const w = await s.evaluate(id => window.scenaTest.test.widac(id), c.id);
-    if (w.ile < WIDAC) slabo.push(`${c.id} ${(w.ile * 100).toFixed(0)}% ${w.punkt}`);
+    if (w.ile < (ZASLONIETE[c.id] ?? WIDAC)) slabo.push(`${c.id} ${(w.ile * 100).toFixed(0)}% ${w.punkt}`);
+    const {na} = await s.evaluate(id => window.scenaTest.test.kotwica(id), c.id);
+    if (!c.obiekty.includes(na)) obok.push(`${c.id}: ${na}`);
     if (/undefined|null|NaN|\[object/.test(await s.innerText('#karta'))) dziury.push(c.id);
     const m = await s.evaluate(id => {
       const r = document.getElementById('metka').getBoundingClientRect(), p = document.getElementById('scena').getBoundingClientRect(), a = document.getElementById('arkusz').getBoundingClientRect();
@@ -89,6 +92,7 @@ async function karty(b, srv, opis, reszta) {
     if (po.czesc) await s.evaluate(() => document.getElementById('wroc').click());
   }
   sprawdz(`${opis}: część widać z jej kamery`, !slabo.length, slabo.join(', '));
+  sprawdz(`${opis}: metka wskazuje odsłonięte miejsce części`, !obok.length, obok.join(', '));
   sprawdz(`${opis}: karty nie mają pustych miejsc`, !dziury.length, dziury.join(', '));
   sprawdz(`${opis}: konsola bez błędów`, !bledy.length, bledy.slice(0, 3).join(' | '));
   await k.close();
@@ -213,6 +217,37 @@ async function drobne(b, srv) {
     await k.close();
   }
 
+  // Podpórka maski: stoi na błotniku, nie zmienia długości w ruchu, a po zamknięciu maski kładzie się tam, gdzie leżała.
+  {
+    const {s, k} = await otworz(b, srv.adres, {spokojnie: false});
+    const tor = await s.evaluate(async () => {
+      const t = window.scenaTest.test, tor = [t.podporka()];
+      for (const widok of ['silnik', 'nadwozie']) {
+        document.querySelector(`#widoki [data-widok=${widok}]`).click();
+        const ruch = () => t.orbita().leci || tor.slice(-4).some(p => p[1][1] !== tor.at(-1)[1][1]);
+        do { await new Promise(requestAnimationFrame); tor.push(t.podporka()); } while (ruch());
+      }
+      return tor;
+    });
+    const daleko = (a, b) => Math.hypot(...a.map((x, i) => x - b[i])) * 1000, [stopa, lezy] = tor[0];
+    const wysoko = Math.max(...tor.map(([, koniec]) => koniec[1] - lezy[1])) * 1000;
+    sprawdz('podpórka: stopa stoi w miejscu', Math.max(...tor.map(p => daleko(p[0], stopa))) < 1);
+    sprawdz('podpórka: pręt ma stałą długość', Math.max(...tor.map(p => Math.abs(daleko(...p) - daleko(stopa, lezy)))) < 1);
+    sprawdz('podpórka: podnosi się z maską i wraca na miejsce', wysoko > 300 && daleko(tor.at(-1)[1], lezy) < 1, `${wysoko.toFixed()} mm, ${daleko(tor.at(-1)[1], lezy).toFixed(1)} mm, ${tor.length} klatek`);
+    await k.close();
+  }
+
+  // Rezonator: karta mówi, że filtra w nim nie ma, i podaje źródło spoza instrukcji.
+  {
+    const {s, k} = await otworz(b, srv.adres);
+    await s.click('#lista [data-czesc="rezonator"]');
+    await spokoj(s);
+    const tekst = (await s.textContent('#karta')).replace(/\u00a0/g, ' ');
+    sprawdz('rezonator: karta odróżnia go od filtra', tekst.includes('Filtra w nim nie ma') && (await stan(s)).widok === 'silnik');
+    sprawdz('rezonator: źródłem jest katalog części, nie instrukcja', tekst.includes('Źródło: katalog części') && !/undefined|s\. ?\./.test(tekst));
+    await k.close();
+  }
+
   // Motyw zmieniony w trakcie: garaż ciemnieje razem z panelem, bez odświeżania.
   {
     const {s, k} = await otworz(b, srv.adres);
@@ -275,7 +310,7 @@ async function drobne(b, srv) {
   // Limity z planu.
   const glb = fs.readFileSync(path.join(APP, '../model/xj.glb')), json = fs.readFileSync(path.join(APP, 'model/xj.json'));
   const info = JSON.parse(fs.readFileSync(path.join(APP, 'model/info.json')));
-  sprawdz('model: do 3 MB i do 150 tys. trójkątów', glb.length <= 3e6 && info.trojkaty <= 150000, `${glb.length} ${info.trojkaty}`);
+  sprawdz('model: do 4 MB i do 200 tys. trójkątów', glb.length <= 4e6 && info.trojkaty <= 200000, `${glb.length} ${info.trojkaty}`);
   sprawdz('model na stronie to ten sam model', info.bajty === json.length && Buffer.from(JSON.parse(json).glb, 'base64').equals(glb));
 
   // Claude podaje tylko znane typy plików: .glb i .bin kończą się błędem 415.

@@ -56,7 +56,7 @@ Zakryj tablicę rejestracyjną i numer VIN, nie są mi potrzebne. Zdjęcia słu�
 | zderzaki i poszerzenia prawie czarne | belki i poszerzenia w lakierze, narożniki i listwy z szarego plastiku |
 | brak relingów, inne felgi, szare fotele, kanciaste lusterka | dodane albo zbudowane od nowa |
 
-Układ pod maską czeka na zdjęcia komory silnika.
+**Komora silnika: zbudowana od nowa 27 grudnia 2026.** Poprzedni układ pochodził z rysunków w instrukcji, czyli z wersji amerykańskiej, i nie zgadzał się z Twoim autem. Nowy idzie za zdjęciem wersji europejskiej, wskazanym przez Ciebie jako podobne, i za czterema zdjęciami 4.0L z lat 1997–2001. Doszły m.in. rezonator nad silnikiem, blok ABS, siłownik tempomatu, osłony wentylatorów, węże i podpórka maski. Źródła i dokładność są w [notatkach](notatki-z-instrukcji.md#komora-silnika-ze-zdjęć-nie-z-instrukcji).
 
 ## Etap 1. Terminy i przypomnienia
 

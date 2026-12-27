@@ -53,6 +53,10 @@ test('kontrola miesięczna ma osiem punktów, a olej jest ostatni, bo wymaga roz
   assert.equal(punkty.at(-1).id, 'olej');
 });
 
+test('każda karta ma źródło: strony instrukcji albo opis, skąd to wiadomo', () => {
+  for (const c of czesci) assert.equal(Boolean(c.strony?.length) + Boolean(c.zrodlo?.trim()), 1, c.id);
+});
+
 test('miejsca bez karty leżą na nazwanych obiektach modelu', () => {
   for (const m of miejsca) {
     assert.ok(m.obiekty.every(o => o in nazwy), m.id);

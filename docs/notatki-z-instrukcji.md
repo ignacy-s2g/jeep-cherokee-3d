@@ -365,6 +365,27 @@ s. 1796: masę wciskać w styk blach, nie kłaść obok.
 - s. 998–1005 diesel: nie używać.
 - s. 968–971, 979–980 (2.5L), 973, 975, 977, 984, 986, 988 (kierownica po prawej): nie używać.
 
+## Komora silnika ze zdjęć (nie z instrukcji)
+
+Instrukcja pokazuje części na rozstrzelonych rysunkach i opisuje wersję amerykańską, więc położenie w modelu bierze się ze zdjęć. Same zdjęcia nie trafiają do repozytorium ani na stronę: należą do autorów.
+
+**Skąd:**
+
+- [zdjęcia komory 4.0L rok po roku](https://comancheclub.com/topic/71986-engine-bay-reference-pics-through-the-years/): 1997, 1998, 1999 i 2001, kierownica po lewej;
+- zdjęcie wersji europejskiej przysłane przez osobę, do której należy auto („wygląda w miarę podobnie”): stąd rezonator, blok ABS, siłownik tempomatu i rurki klimatyzacji.
+
+**Jak:** miejsce, z którego zrobiono każde zdjęcie, jest policzone z punktów widocznych na kilku zdjęciach naraz, a skala z wymiarów komory (s. 1818). Punkty są w `tools/pomiary_komory.json`, a `tests/komora.test.js` pilnuje, żeby model nie odszedł od nich o więcej niż 4 cm. Dokładność samych pomiarów: rezonator 1–2 cm, reszta 2–4 cm, przy grodzi do 6 cm.
+
+**Rezonator powietrza:**
+
+- Duże czarne pudło nad silnikiem. Instrukcja nie wspomina o nim ani słowem.
+- [Katalog części](https://www.factorychryslerparts.com/products/RESONATOR-Air-Cleaner-RESONATOR--Air-Induction--EUROPE-European/4485275/53030797.html) podaje go jako część na Europę do silnika 4.0, numer 53030797.
+- Filtra w nim nie ma. Wkład jest w skrzynce przy błotniku kierowcy (s. 1253), obie części łączy karbowana rura.
+- Służy do wyciszenia zasysania. Gumowy kołnierz pod spodem, na przepustnicy, potrafi się rozerwać i [może wtedy wpuszczać powietrze obok filtra](https://www.cherokeeforum.com/f2/air-intake-resonator-197840/): to opis właściciela, nie instrukcja.
+- W autach amerykańskich go nie było, tam rura idzie prosto na przepustnicę ([wątek o eksportowym 4.0 z 1999 roku](https://naxja.org/threads/big-black-box-resonator.979571/)).
+
+**Do potwierdzenia na zdjęciu tego auta:** blok ABS i siłownik tempomatu (nie każde auto je ma), kolor korka wspomagania (żółty w aucie z 1999 roku, czarny na zdjęciu wersji europejskiej), kształt osłony wentylatora elektrycznego (na zdjęciu wersji europejskiej jest połamana, w modelu cała).
+
 ## Dopiski z pozostałych rysunków
 
 - **s. 342 przewody na kopułce 4.0L patrząc z góry: jedynka najdalej od silnika, dalej zgodnie z ruchem wskazówek 5-3-6-2-4**; opór przewodu 3–12 kΩ na stopę (ok. 10–39 kΩ na metr) → karta przewodów: zdjęcie przed pracą, przekładać po jednym (rada nasza).

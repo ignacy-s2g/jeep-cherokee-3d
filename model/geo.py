@@ -95,6 +95,14 @@ def spline(points, n=8, closed=False):
     return out
 
 
+def rowno(points, krok, n=12):
+    """Ta sama krzywa podzielona co równy odcinek (harmonijki i karbowane osłony)."""
+    p = spline(points, n)
+    s = np.concatenate([[0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(p, p[1:])])])
+    q = np.array(p)
+    return [V(*(np.interp(t, s, q[:, i]) for i in range(3))) for t in np.linspace(0, s[-1], max(2, round(s[-1] / krok)) + 1)]
+
+
 def fillet(poly, r, n=4):
     """Zaokrągla narożniki wielokąta. r: liczba albo lista promieni."""
     out = []
@@ -421,6 +429,37 @@ def bm_prism(bm, poly, f0, f1, mat=0):
     m = len(poly)
     for i in range(m):
         bm.faces.new((a[i], a[(i + 1) % m], b[(i + 1) % m], b[i])).material_index = mat
+
+
+def bm_loft(bm, rings, mat=0, caps=(True, True)):
+    """Łączy kolejne zamknięte obrysy o tej samej liczbie punktów (współrzędne auta)."""
+    R = [[bm.verts.new(P(p)) for p in ring] for ring in rings]
+    n = len(R[0])
+    for A, B in zip(R, R[1:]):
+        for k in range(n):
+            bm.faces.new((A[k], A[(k + 1) % n], B[(k + 1) % n], B[k])).material_index = mat
+    for ring, cap in ((R[0], caps[0]), (R[-1], caps[1])):
+        if cap:
+            bm.faces.new(ring).material_index = mat
+
+
+def bm_puszka(bm, dol, gora, z0, z1, r=12.0, R=8.0, n=3, k=3, T=None, mat=0, caps=(True, True)):
+    """Skrzynka o zaokrąglonych narożach i górnej krawędzi.
+
+    dol, gora: obrysy (x, y) z tą samą liczbą punktów; T przenosi (x, y, z) na punkt auta.
+    """
+    a, b = fillet(dol, r, n), fillet(gora, r, n)
+    if area([tuple(q) for q in b]) < 0:
+        a, b = a[::-1], b[::-1]
+    T = T or V
+    rings = [[T(x, y, z0) for x, y in a]]
+    for i in range(k + 1):
+        t = math.pi / 2 * i / k
+        z = z1 - R * (1 - math.sin(t))
+        s = (z - z0) / (z1 - z0)
+        q = [(lerp(p[0], w[0], s), lerp(p[1], w[1], s)) for p, w in zip(a, b)]
+        rings.append([T(x, y, z) for x, y in offset(q, R * (1 - math.cos(t)))])
+    bm_loft(bm, rings, mat, caps)
 
 
 def basis(d):

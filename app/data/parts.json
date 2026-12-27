@@ -8,9 +8,9 @@
   ],
   "czesci": [
     {
-      "id": "bagnet_oleju", "obiekty": ["bagnet_oleju"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [-38, 45, 1.35],
+      "id": "bagnet_oleju", "obiekty": ["bagnet_oleju"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [-42, 60, 1.35], "punkt": [-0.253, 0.924, -0.224],
       "nazwa": "Bagnet oleju", "en": "Engine oil dipstick", "skrot": "przy tankowaniu",
-      "gdzie": "Z tyłu silnika, po stronie pasażera.",
+      "gdzie": "Z boku silnika, po stronie pasażera, bliżej kabiny. Uchwyt to żółte kółko.",
       "poco": "Pokazuje, ile oleju jest w silniku. Sprawdzaj przy każdym tankowaniu, najrzadziej co 800 km.",
       "kroki": [
         "Rozgrzej silnik przez około 5 minut, postaw auto równo i zgaś.",
@@ -24,7 +24,7 @@
     {
       "id": "korek_oleju", "obiekty": ["korek_oleju"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [14, 48, 1.4],
       "nazwa": "Korek wlewu oleju", "en": "Oil filler cap", "skrot": "tu dolewasz olej",
-      "gdzie": "Na wierzchu silnika.",
+      "gdzie": "Na czarnej pokrywie na wierzchu silnika.",
       "poco": "Tędy dolewa się olej silnikowy.",
       "kroki": [
         "Najpierw sprawdź poziom bagnetem.",
@@ -36,7 +36,7 @@
     {
       "id": "zbiornik_plynu_chlodniczego", "obiekty": ["zbiornik_plynu_chlodniczego"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [-42, 48, 1.3],
       "nazwa": "Zbiornik płynu chłodniczego", "en": "Coolant reserve tank", "skrot": "na zimnym silniku",
-      "gdzie": "Po stronie pasażera, za akumulatorem.",
+      "gdzie": "Po stronie pasażera, za akumulatorem, od strony silnika. Kremowy zbiornik z żółtym korkiem.",
       "poco": "Przyjmuje płyn, który gorący układ wypycha, i oddaje go, gdy silnik stygnie.",
       "kroki": [
         "Poczekaj, aż silnik będzie zimny.",
@@ -47,9 +47,9 @@
       "strony": [219, 236, 237]
     },
     {
-      "id": "plyn_hamulcowy", "obiekty": ["plyn_hamulcowy"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [30, 42, 1.45], "punkt": [0.45, 0.93, -0.27],
+      "id": "plyn_hamulcowy", "obiekty": ["plyn_hamulcowy"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [30, 42, 1.45], "punkt": [0.46, 1.003, -0.172],
       "nazwa": "Płyn hamulcowy", "en": "Brake fluid reservoir", "skrot": "do znaku FULL",
-      "gdzie": "Przy ścianie między silnikiem a kabiną, po stronie kierowcy.",
+      "gdzie": "Przy ścianie między silnikiem a kabiną, po stronie kierowcy. Zbiorniczek z żółtą zakrętką.",
       "poco": "Przenosi nacisk pedału na hamulce.",
       "kroki": [
         "Znajdź znaki ADD i FULL z boku zbiorniczka. Płyn ma sięgać znaku FULL.",
@@ -72,9 +72,9 @@
       "strony": [1295, 1300, 1301]
     },
     {
-      "id": "bagnet_skrzyni", "obiekty": ["bagnet_skrzyni"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [-34, 42, 1.35],
+      "id": "bagnet_skrzyni", "obiekty": ["bagnet_skrzyni"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [-34, 42, 1.35], "punkt": [-0.222, 0.95, -0.265],
       "nazwa": "Bagnet automatycznej skrzyni", "en": "Transmission dipstick", "skrot": "po 25 km jazdy",
-      "gdzie": "Z tyłu, przy ścianie kabiny, po stronie pasażera.",
+      "gdzie": "Tuż obok bagnetu oleju, trochę bliżej kabiny. Uchwyt ma kształt litery T.",
       "poco": "Pokazuje poziom płynu w skrzyni AW4.",
       "kroki": [
         "Przejedź około 25 km, żeby płyn się rozgrzał, i stań równo.",
@@ -88,7 +88,7 @@
     {
       "id": "spryskiwacze", "obiekty": ["spryskiwacze"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [36, 52, 1.2],
       "nazwa": "Płyn do spryskiwaczy", "en": "Washer fluid reservoir", "skrot": "przy tankowaniu",
-      "gdzie": "W przednim rogu po stronie kierowcy. Zbiornik jest schowany w błotniku, widać tylko wlew.",
+      "gdzie": "W połowie błotnika po stronie kierowcy. Zbiornik jest schowany w błotniku, widać tylko wlew z żółtym korkiem.",
       "poco": "Jeden zbiornik zasila przednią i tylną szybę.",
       "kroki": [
         "Sprawdzaj przy każdym tankowaniu i dolewaj w razie potrzeby.",
@@ -99,7 +99,7 @@
     {
       "id": "akumulator", "obiekty": ["akumulator"], "grupa": "sprawdzasz", "widok": "silnik", "kamera": [-32, 48, 1.5],
       "nazwa": "Akumulator", "en": "Battery", "skrot": "12,6 V to pełny",
-      "gdzie": "W przednim rogu po stronie pasażera.",
+      "gdzie": "W przednim rogu po stronie pasażera, ustawiony lekko na skos. Minus jest zwykle przy błotniku, ale sprawdź znak na obudowie.",
       "poco": "Uruchamia silnik i zasila auto, gdy silnik stoi.",
       "kroki": [
         "Raz w miesiącu obejrzyj klemy. Mają być czyste i dobrze dokręcone.",
@@ -112,7 +112,7 @@
     {
       "id": "filtr_powietrza", "obiekty": ["filtr_powietrza"], "grupa": "wymieniasz", "widok": "silnik", "kamera": [40, 48, 1.6],
       "nazwa": "Filtr powietrza", "en": "Air cleaner element", "skrot": "trzy zatrzaski",
-      "gdzie": "Czarna skrzynka po stronie kierowcy.",
+      "gdzie": "Czarna skrzynka z gładką pokrywą, z przodu po stronie kierowcy. Duże pudło nad silnikiem to rezonator, filtra w nim nie ma.",
       "poco": "Zatrzymuje kurz, zanim powietrze trafi do silnika.",
       "kroki": [
         "Zgaś silnik. Zdejmij z pokrywy rurę powietrza, zacisk ściśniesz szczypcami.",
@@ -121,6 +121,18 @@
         "Włóż nowy wkład, dociśnij pokrywę, zapnij zatrzaski i załóż rurę."
       ],
       "strony": [1253]
+    },
+    {
+      "id": "rezonator", "obiekty": ["rezonator"], "grupa": "poznaj", "widok": "silnik", "kamera": [16, 56, 1.7],
+      "nazwa": "Rezonator powietrza", "en": "Air induction resonator", "skrot": "to nie jest filtr",
+      "gdzie": "Duże czarne pudło nad silnikiem. Gruba karbowana rura łączy je ze skrzynką filtra.",
+      "poco": "Wycisza zasysanie powietrza. Mają je auta na rynek europejski. Filtra w nim nie ma.",
+      "kroki": [
+        "Filtr wymieniasz w czarnej skrzynce przy błotniku kierowcy. Tego pudła nie musisz otwierać.",
+        "Na zgaszonym silniku sprawdź ręką, czy rura siedzi ciasno po obu stronach.",
+        "Poświeć pod pudło. Gumowy kołnierz na przepustnicy ma być cały, bo przez pęknięty powietrze może omijać filtr."
+      ],
+      "zrodlo": "katalog części do silnika 4.0, wersja europejska, numer 53030797, i opis właściciela na cherokeeforum.com. Instrukcja serwisowa nie wspomina o tej części."
     },
     {
       "id": "filtr_oleju", "obiekty": ["filtr_oleju"], "grupa": "wymieniasz", "widok": "silnik", "kamera": [-84, 56, 1.3],
@@ -147,9 +159,9 @@
       "strony": [331, 1086]
     },
     {
-      "id": "pasek", "obiekty": ["pasek"], "grupa": "wymieniasz", "widok": "silnik", "kamera": [-16, 64, 1.45], "punkt": [-0.159, 0.909, 0.333],
+      "id": "pasek", "obiekty": ["pasek"], "grupa": "wymieniasz", "widok": "silnik", "kamera": [8, 76, 1.3], "punkt": [0.2, 0.941, 0.316],
       "nazwa": "Pasek osprzętu", "en": "Accessory drive belt", "skrot": "naklejka pod maską",
-      "gdzie": "Z przodu silnika, owinięty wokół kół pasowych.",
+      "gdzie": "Z przodu silnika, owinięty wokół kół pasowych. Z góry widać go w szczelinie za osłonami wentylatorów.",
       "poco": "Napędza pompę wody, alternator, wspomaganie i klimatyzację.",
       "kroki": [
         {"t": "Zgaś silnik, wyjmij kluczyk i obejrzyj pasek z latarką. Szukaj pęknięć, strzępów i tłustych plam.", "nasze": true},
@@ -161,7 +173,7 @@
     {
       "id": "bezpieczniki", "obiekty": ["bezpieczniki"], "grupa": "poznaj", "widok": "silnik", "kamera": [-44, 50, 1.3],
       "nazwa": "Bezpieczniki pod maską", "en": "Power distribution center (PDC)", "skrot": "opis w pokrywie",
-      "gdzie": "Po stronie pasażera, za akumulatorem.",
+      "gdzie": "Po stronie pasażera, za akumulatorem, przy błotniku. Długa czarna skrzynka.",
       "poco": "Chronią najważniejsze obwody, między innymi wtrysk, zapłon i pompę paliwa.",
       "kroki": [
         "Opis bezpieczników jest w pokrywie skrzynki.",
@@ -182,7 +194,7 @@
       "strony": [251]
     },
     {
-      "id": "chlodnica", "obiekty": ["chlodnica"], "grupa": "poznaj", "widok": "silnik", "kamera": [10, 74, 1.75], "punkt": [0.366, 0.965, 0.44],
+      "id": "chlodnica", "obiekty": ["chlodnica"], "grupa": "poznaj", "widok": "silnik", "kamera": [10, 74, 1.75], "punkt": [0.438, 0.948, 0.355],
       "nazwa": "Chłodnica i jej korek", "en": "Radiator, pressure cap", "skrot": "nie otwieraj gorącej",
       "gdzie": "Z samego przodu, za grillem. Korek jest po stronie kierowcy.",
       "poco": "Oddaje ciepło silnika do powietrza.",
@@ -196,7 +208,7 @@
     {
       "id": "wentylator", "obiekty": ["wentylator"], "grupa": "poznaj", "widok": "silnik", "kamera": [46, 76, 1.5],
       "nazwa": "Wentylator", "en": "Cooling fan", "skrot": "ręce z daleka",
-      "gdzie": "Za chłodnicą.",
+      "gdzie": "Za chłodnicą, pod czarnymi osłonami. Są dwa: większy kręci się od silnika, mniejszy jest elektryczny.",
       "poco": "Przeciąga powietrze przez chłodnicę.",
       "kroki": [
         "Przy zakupie szukaj wersji „reverse”. Wentylator i pompa wody kręcą się tu w lewo."
@@ -207,7 +219,7 @@
     {
       "id": "sterownik", "obiekty": ["sterownik"], "grupa": "poznaj", "widok": "silnik", "kamera": [-8, 58, 1.3],
       "nazwa": "Sterownik silnika", "en": "Powertrain control module (PCM)", "skrot": "zapisuje kody błędów",
-      "gdzie": "Na ścianie błotnika po stronie kierowcy, obok filtra powietrza.",
+      "gdzie": "Z przodu na błotniku po stronie kierowcy, obok filtra powietrza. Metalowa płyta z żebrami.",
       "poco": "Komputer, który steruje wtryskiem i zapłonem oraz zapisuje kody błędów.",
       "kroki": [
         "Kod błędu wskazuje obwód, a nie zepsutą część. Nie kupuj części tylko na podstawie kodu."
@@ -216,7 +228,7 @@
       "strony": [327, 1251, 1915]
     },
     {
-      "id": "dmuchawa", "obiekty": ["dmuchawa"], "grupa": "poznaj", "widok": "silnik", "kamera": [-24, 40, 1.4],
+      "id": "dmuchawa", "obiekty": ["dmuchawa"], "grupa": "poznaj", "widok": "silnik", "kamera": [22, 48, 1.4], "punkt": [-0.47, 0.846, -0.44],
       "nazwa": "Silnik nawiewu", "en": "Blower motor", "skrot": "powietrze do kabiny",
       "gdzie": "W ścianie między silnikiem a kabiną, po stronie pasażera.",
       "poco": "Wdmuchuje powietrze do kabiny.",
@@ -230,7 +242,7 @@
     {
       "id": "osuszacz", "obiekty": ["osuszacz"], "grupa": "poznaj", "widok": "silnik", "kamera": [-36, 44, 1.3],
       "nazwa": "Zasobnik klimatyzacji", "en": "A/C accumulator", "skrot": "pod ciśnieniem",
-      "gdzie": "Metalowa puszka przy ścianie kabiny, po stronie pasażera.",
+      "gdzie": "Metalowa puszka z grubymi rurkami, przy ścianie kabiny po stronie pasażera.",
       "poco": "Zatrzymuje wilgoć i ciekły czynnik, zanim trafią do sprężarki.",
       "kroki": [
         "W tym aucie jest czynnik R-134a. Innego nie wolno użyć."
@@ -365,7 +377,7 @@
       "strony": [17, 95, 96, 131, 132]
     },
     {
-      "id": "wal_przedni", "obiekty": ["wal_przedni"], "grupa": "pod_autem", "widok": "spod", "kamera": [46, -50, 2.3],
+      "id": "wal_przedni", "obiekty": ["wal_przedni"], "grupa": "pod_autem", "widok": "spod", "kamera": [46, -50, 2.3], "punkt": [0.183, 0.368, -0.513],
       "nazwa": "Przedni wał napędowy", "en": "Front propeller shaft", "skrot": "ma smarowniczkę",
       "gdzie": "Od reduktora do przedniego mostu, po stronie kierowcy.",
       "poco": "Przenosi napęd na przedni most. Na jego końcach pracują przeguby, czyli krzyżaki.",
@@ -464,8 +476,8 @@
     {"id": "podloga", "nazwa": "Podłoga i podłużnice", "obiekty": ["podloga"], "widok": "spod", "kamera": [38, -48, 4.4]},
     {"id": "zamki", "nazwa": "Zamek drzwi", "obiekty": ["klamka_przod_L"], "widok": "nadwozie", "kamera": [80, 8, 1.5]},
     {"id": "zapas", "nazwa": "Koło zapasowe w bagażniku", "obiekty": ["klapa"], "widok": "nadwozie", "kamera": [152, 12, 2.8], "punkt": [0, 1.0, -3.3]},
-    {"id": "tabliczka", "nazwa": "Tabliczka z kodem lakieru", "obiekty": ["komora_blachy"], "bezObrysu": true, "widok": "silnik", "kamera": [-6, 32, 1.4], "punkt": [0.27, 0.97, -0.56]},
-    {"id": "kod_silnika", "nazwa": "Kod na bloku silnika", "obiekty": ["silnik"], "bezObrysu": true, "widok": "silnik", "kamera": [-62, 38, 1.25], "punkt": [-0.14, 0.72, 0.14]},
+    {"id": "tabliczka", "nazwa": "Tabliczka z kodem lakieru", "obiekty": ["komora_blachy"], "bezObrysu": true, "widok": "silnik", "kamera": [-6, 32, 1.4], "punkt": [0.27, 1.02, -0.436]},
+    {"id": "kod_silnika", "nazwa": "Kod na bloku silnika", "obiekty": ["silnik"], "bezObrysu": true, "widok": "silnik", "kamera": [-90, 48, 1.25], "punkt": [-0.128, 0.7, 0.002]},
     {"id": "zegary", "nazwa": "Zegary", "obiekty": ["wnetrze"], "bezObrysu": true, "widok": "nadwozie", "kamera": [128, 14, 1.7], "punkt": [0.37, 1.04, -0.98]},
     {"id": "pasy", "nazwa": "Pasy bezpieczeństwa", "obiekty": ["wnetrze"], "bezObrysu": true, "widok": "nadwozie", "kamera": [78, 9, 2.1], "punkt": [0.64, 1.22, -1.52]}
   ],
@@ -483,6 +495,7 @@
     "zderzak_przod": "Przedni zderzak", "zderzak_tyl": "Tylny zderzak", "fartuch": "Fartuch pod zderzakiem",
     "wnetrze": "Wnętrze", "silnik": "Silnik 4.0", "osprzet": "Osprzęt silnika",
     "weze": "Węże", "wiazki": "Wiązka przewodów", "komora_blachy": "Blachy komory silnika",
+    "abs_blok": "Blok ABS", "tempomat": "Siłownik tempomatu", "podporka": "Podpórka maski",
     "podloga": "Podłoga i podłużnice", "zaslona": "Podłoga i podłużnice", "zawieszenie": "Zawieszenie"
   }
 }

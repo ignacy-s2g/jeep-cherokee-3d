@@ -22,12 +22,12 @@ Działa: model 3D z opisanymi częściami, terminy serwisu, kontrola miesięczna
 | `app/js/tasks.js`, `forms.js`, `history.js`, `photos.js` | ekrany: zadania i przewodnik, formularze, historia i dane auta, zdjęcia |
 | `model/` | skrypty, które budują model 3D, i gotowy `xj.glb` do podglądu |
 | `tests/` | testy liczenia i strony w Chromium. `udawany-claude.js` zastępuje bazę, pliki i zdjęcia z Claude |
-| `tools/` | porównanie liczb z instrukcją, źródło paczki three.js |
+| `tools/` | porównanie liczb z instrukcją, położenie części w komorze zmierzone na zdjęciach (`pomiary_komory.json`), źródło paczki three.js |
 
 ## Polecenia
 
 ```
-node --test tests/*.test.js       # terminy, VIN, plik do Kalendarza, zapis, dane i sprężyny
+node --test tests/*.test.js       # terminy, VIN, plik do Kalendarza, zapis, dane, sprężyny i położenie części w komorze
 node tests/ui.cjs                 # cała strona, kilka minut (Playwright i Chromium)
 node tests/ui.cjs ekrany_a        # jedna część, nazwy są na końcu tests/ui.cjs
 python3 -I tools/verify_specs.py instrukcja.pdf   # czy każda liczba ma cytat na podanej stronie PDF

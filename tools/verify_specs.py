@@ -122,7 +122,9 @@ def sprawdz_karty(tekst, zadania, dane, czesci):
     for n in zadania['nawyki']:
         karta('nawyk', n, n['strony'])
     for c in czesci['czesci']:
-        karta(c['id'], c, c['strony'])
+        if bool(c.get('strony')) == bool(c.get('zrodlo')):               # rezonatora w instrukcji nie ma
+            blad(f"{c['id']}: karta ma mieć strony z instrukcji albo inne źródło")
+        karta(c['id'], c, c.get('strony', []))
     return ile
 
 

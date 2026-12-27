@@ -96,13 +96,13 @@ export function rysujKarte(cel, c, app, zadania) {
   podmien(cel,
     powrot(app),
     el('h2', {tabindex: '-1'}, c.nazwa),
-    el('p', {class: 'en'}, 'W instrukcji: ', el('span', {lang: 'en'}, c.en)),
+    el('p', {class: 'en'}, c.zrodlo ? 'W katalogu części: ' : 'W instrukcji: ', el('span', {lang: 'en'}, c.en)),
     ...(c.gdzie ? [el('h3', {}, 'Gdzie jest'), el('p', {}, c.gdzie)] : []),
     ...(c.poco ? [el('h3', {}, 'Do czego służy'), el('p', {}, c.poco)] : []),
     ...(c.kroki?.length ? [el('h3', {}, 'Co zrobić'), kroki(c.kroki)] : []),
     c.uwaga && uwaga(c.uwaga),
     ...(zadania.length ? [el('h3', {}, 'Zadania przy tej części'), el('ul', {class: 'zadania'}, ...zadania)] : []),
-    el('p', {class: 'zrodlo'}, `Źródło: instrukcja serwisowa, s. ${strony(c.strony)}.`),
+    el('p', {class: 'zrodlo'}, `Źródło: ${c.zrodlo ?? `instrukcja serwisowa, s. ${strony(c.strony)}.`}`),
   );
 }
 
