@@ -206,7 +206,8 @@ Co to jest i po co, skąd termin, narzędzia, płyn i ilość, moment dokręcani
 |---|---|
 | `app/index.html`, `app/css/app.css` | szkielet i wygląd; w etapie 1 dolny pasek i widoki na scenie |
 | `app/js/main.js` | start i nawigacja; w etapie 1 spina zapis, zadania i scenę |
-| `app/js/scene.js` | model, kamera, wybór części; w etapie 1 widok „Spód” i części z zadań |
+| `app/js/scene.js` | model, światło, wybór części; w etapie 1 widok „Spód” i części z zadań |
+| `app/js/ruch.js`, `gesty.js` | sprężyny i ślizg liczone wzorem, obracanie i przybliżanie auta |
 | `app/js/ui.js` | lista części, karta części, lakiery |
 | `app/js/schedule.js`, `vin.js`, `store.js`, `tasks.js` | **nowe w etapie 1:** terminy, VIN, zapis, ekrany zadań |
 | `app/data/parts.json` | karty części; w etapie 1 dochodzą części pod autem i powiązane zadania |
@@ -215,6 +216,7 @@ Co to jest i po co, skąd termin, narzędzia, płyn i ilość, moment dokręcani
 | `model/*.py`, `model/xj.glb` | budowa modelu (bpy 5.3.1, Python 3.13); strona dostaje go jako `app/model/xj.json` |
 | `tools/verify_specs.py`, `tests/*.test.js` | **nowe w etapie 1:** porównanie z PDF, testy terminów i VIN |
 | `tests/ui.cjs`, `tests/serwer.cjs` | testy strony; w etapie 1 udawany zapis danych i plików |
+| `tests/gesty.cjs` | gesty sprawdzane klatka po klatce przy zatrzymanym zegarze |
 | `docs/notatki-z-instrukcji.md` | notatki z pełnej lektury, z numerami stron |
 
 ## Zasady wykonania

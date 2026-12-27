@@ -1,6 +1,8 @@
 // Scena 3D: garaż, auto, kamera i wybór części.
 // Układ: x = strona kierowcy, y = góra, z = przód auta, metry.
 import * as T from '../vendor/three.js';
+import {stworzOs} from './ruch.js';
+import {stworzOrbite} from './gesty.js';
 
 const RAD = Math.PI / 180;
 const TOLERANCJA = 30;              // px: tyle obok części nadal w nią trafia
@@ -14,15 +16,14 @@ const WIDOKI = {
   silnik:   {cel: [0, .80, -.04],  az: 14, el: 50,  co: 'komora'},
   spod:     {cel: [0, .50, -1.24], az: 24, el: -56, co: 'auto'},
 };
-// Jak nisko i wysoko wolno zejść kamerą (kąt od pionu). Pod auto tylko wtedy, gdy stoi na podnośniku.
-const GRANICE = {spod: [60 * RAD, 176 * RAD], inne: [8 * RAD, 88.5 * RAD]};
+// Jak nisko i wysoko wolno zejść kamerą (kąt nad poziomem). Pod auto tylko wtedy, gdy stoi na podnośniku.
+const GRANICE = {spod: [-86 * RAD, 30 * RAD], inne: [1.5 * RAD, 82 * RAD]};
 
 // Prześwietlenie: blacha zostaje samym zarysem, pełne są napęd, koła i to, co pod maską i pod autem.
 const PELNE = /^(kolo_|hamulec_|silnik$|osprzet$|weze$|wiazki$|zawieszenie$)/;
 const PODLOGA = /^(tlo|podloga|zaslona)$/;
 
 const css = nazwa => getComputedStyle(document.documentElement).getPropertyValue(nazwa).trim();
-const lagodnie = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const mieszaj = (a, b, t) => a + (b - a) * t;
 const spokojnie = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -176,12 +177,6 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
   scena.environment = studio(renderer);
   const {grupa: pokoj, farby, cien} = garaz();
   scena.add(pokoj);
-
-  const stery = new T.OrbitControls(kamera, canvas);
-  Object.assign(stery, {
-    enableDamping: true, dampingFactor: .085, rotateSpeed: .85, zoomSpeed: .9, enablePan: false,
-    minDistance: .75, maxDistance: 14, minPolarAngle: GRANICE.inne[0], maxPolarAngle: GRANICE.inne[1],
-  });
 
   let szer = 1, wys = 1, dol = 0, zajete = {x: 0, y: 0};       // dol: wysokość paska widoków, zajete: lewy dolny róg przycisków
   const stan = {widok: 'nadwozie', rentgen: false, czesc: null, cel: null};
@@ -337,41 +332,33 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
   });
 
   /* --- kamera --- */
-  let lot = null, ruchMaski = null, ruchPodnosnika = null, uniesienie = 0, zmiana = null;
+  let zmiana = null, wlasnyKadr = false;                      // wlasnyKadr: ktoś sam ustawił kamerę
+  const osMaski = stworzOs(), osPodnosnika = stworzOs();
   const ciasno = () => Math.min(1.7, Math.max(.92, 1.32 / kamera.aspect));   // węższy ekran, dalsza kamera
-
-  function biegun() {
-    v.copy(kamera.position).sub(stery.target);
-    const r = v.length();
-    return {az: Math.atan2(v.x, v.z), el: Math.asin(v.y / r), r};
-  }
-  function ustaw(cel, az, el, r) {
-    stery.target.copy(cel);
-    kamera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(r).add(cel);
-    kamera.lookAt(cel);
-  }
-  // Poza lotem kamera trzyma się granic widoku, ale nigdy nie przeskakuje z miejsca, w którym jest.
-  function granice() {
-    const [a, b] = GRANICE[stan.widok] ?? GRANICE.inne, teraz = Math.PI / 2 - biegun().el;
-    stery.minPolarAngle = Math.min(a, teraz);
-    stery.maxPolarAngle = Math.max(b, teraz);
-  }
-  function lec({cel, az, el, r}, ms) {
+  const orbita = stworzOrbite({
+    canvas, kamera, odswiez,
+    spokojnie: () => spokojnie.matches,
+    podloga: () => stan.widok === 'spod' ? -Infinity : pokoj.position.y,
+    // O wyborze decyduje to, co było pod palcem w chwili dotknięcia, a nie po puszczeniu: auto mogło się w tym czasie ruszyć.
+    trafiony: (x, y, rodzaj) => {
+      const r = canvas.getBoundingClientRect();
+      x -= r.left;
+      y -= r.top;
+      podPalcem = {numer: numerPod(x, y), ...pod(x, y, rodzaj)};
+      return podPalcem.punkt;
+    },
+    naWlasnyKadr: () => { wlasnyKadr = true; },
+    naDotkniecie: () => dotkniete(podPalcem),
+  });
+  const wRuchu = () => orbita.leci || !osMaski.stoi || !osPodnosnika.stoi;
+  // Zbliżyć można się o połowę, oddalić zawsze aż do całego auta.
+  const granice = r => ({el: GRANICE[stan.widok] ?? GRANICE.inne, r: [Math.max(.6, r * .45), Math.max(r, odleglosc(WIDOKI.nadwozie)) * 1.3]});
+  function lec({cel, az, el, r}, odpowiedz) {
+    const teraz = orbita.teraz();
     wlasnyKadr = false;
-    stery.minPolarAngle = .01;
-    stery.maxPolarAngle = Math.PI - .01;
-    const od = {...biegun(), cel: stery.target.clone()};
-    const doC = Array.isArray(cel) ? new T.Vector3(...cel) : cel.clone();
-    const obrot = ((az * RAD - od.az + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-    lot = {od, cel: doC, az: od.az + obrot, el: el * RAD, r, ms: spokojnie.matches ? 1 : ms, t0: 0};
-    odswiez();
-  }
-  function krokLotu(t) {
-    lot.t0 ||= t;
-    const k = lagodnie(Math.min(1, (t - lot.t0) / lot.ms));
-    v.lerpVectors(lot.od.cel, lot.cel, k);
-    ustaw(v.clone(), mieszaj(lot.od.az, lot.az, k), mieszaj(lot.od.el, lot.el, k), mieszaj(lot.od.r, lot.r, k));
-    if (k >= 1) { lot = null; granice(); }
+    // Dłuższa droga trwa trochę dłużej, żeby oko za nią nadążyło.
+    const obrot = Math.hypot(Math.sin((az * RAD - teraz.az) / 2) * 2, el * RAD - teraz.el);
+    orbita.lec({cel: [...cel], az: az * RAD, el: el * RAD, r, granice: granice(r)}, odpowiedz ?? 460 + 110 * Math.min(2, obrot));
   }
   // Najmniejsza odległość, z której wszystkie punkty mieszczą się w kadrze.
   const doKadru = {auto: [], komora: [[-.8, 1, .5], [.8, 1, .5], [-.8, 1, -.55], [.8, 1, -.55], [-.8, .62, .6], [.8, .62, .6]].map(p => new T.Vector3(...p))};
@@ -392,36 +379,25 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     }
     return r * 1.07;
   }
-  const doWidoku = (nazwa, ms = 1100) => lec({...WIDOKI[nazwa], r: odleglosc(WIDOKI[nazwa])}, ms);
+  const doWidoku = (nazwa, odpowiedz) => lec({...WIDOKI[nazwa], r: odleglosc(WIDOKI[nazwa])}, odpowiedz);
 
-  function doCzesci(c, obiekt, ms) {
+  function doCzesci(c, obiekt, odpowiedz) {
     const [az, el, r] = c.kamera, glowny = obiekt === klucz(c);
-    lec({cel: srodki.get(obiekt), az: glowny ? az : biegun().az / RAD, el, r: r * Math.min(1.4, ciasno())}, ms);
+    lec({cel: srodki.get(obiekt), az: glowny ? az : orbita.teraz().az / RAD, el, r: r * Math.min(1.4, ciasno())}, odpowiedz);
   }
 
   /* --- pętla rysowania: tylko gdy coś się rusza --- */
-  let klatkaId = 0, spoczynekId = 0;
+  let klatkaId = 0, spoczynekId = 0, poprzedniaKlatka = 0;
   function odswiez() {
     if (!klatkaId) klatkaId = requestAnimationFrame(klatka);
   }
   function klatka(t) {
     klatkaId = 0;
-    let ruch = false;
-    if (lot) { krokLotu(t); ruch = true; }
-    if (ruchMaski) {
-      ruchMaski.t0 ||= t;
-      const k = Math.min(1, (t - ruchMaski.t0) / ruchMaski.ms);
-      maska.rotation.x = mieszaj(ruchMaski.od, ruchMaski.na, lagodnie(k));
-      if (k >= 1) ruchMaski = null;
-      ruch = true;
-    }
-    if (ruchPodnosnika) {
-      ruchPodnosnika.t0 ||= t;
-      const k = Math.min(1, (t - ruchPodnosnika.t0) / ruchPodnosnika.ms);
-      unies(mieszaj(ruchPodnosnika.od, ruchPodnosnika.na, lagodnie(k)));
-      if (k >= 1) ruchPodnosnika = null;
-      ruch = true;
-    }
+    const dt = poprzedniaKlatka ? Math.min(100, t - poprzedniaKlatka) : 1000 / 60;
+    if (!osMaski.stoi) { osMaski.krok(dt); maska.rotation.x = osMaski.x; }
+    if (!osPodnosnika.stoi) { osPodnosnika.krok(dt); unies(osPodnosnika.x); }
+    orbita.krok(dt);
+    let ruch = wRuchu();
     if (zmiana) {                                             // przygaszenie i kontur
       zmiana.t0 ||= t;
       const k = Math.min(1, (t - zmiana.t0) / zmiana.ms);
@@ -430,7 +406,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
       if (k >= 1) zmiana = null;
       ruch = true;
     }
-    if (stery.update()) ruch = true;
+    poprzedniaKlatka = ruch ? t : 0;
     renderer.render(scena, kamera);
     rysujNakladke();
     zmierz(t, ruch);
@@ -440,10 +416,6 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     if (ruch) odswiez();
     else spoczynekId = setTimeout(sprawdzKropki, 90);
   }
-  stery.addEventListener('change', odswiez);
-  let wlasnyKadr = false;                                     // true, gdy ktoś sam ustawił kamerę
-  stery.addEventListener('start', () => { if (lot) { lot = null; granice(); } wlasnyKadr = true; canvas.classList.add('trzyma'); });
-  stery.addEventListener('end', () => canvas.classList.remove('trzyma'));
 
   /* --- płynność: pomiar i ewentualne zmniejszenie rozdzielczości --- */
   let poprzednia = 0, probki = [], gestosc = Math.min(devicePixelRatio || 1, 2), proba = null;
@@ -480,9 +452,9 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     kamera.aspect = szer / wys;
     kamera.setViewOffset(szer, wys, 0, dol / 2, szer, wys);  // środek kadru nad paskiem widoków
     const po = ciasno();
-    if (przed !== po && !lot) {
-      const b = biegun(), w = WIDOKI[stan.widok];
-      ustaw(stery.target.clone(), b.az, b.el, stan.czesc || wlasnyKadr ? b.r * po / przed : odleglosc(w));
+    if (przed !== po) {
+      const r = stan.czesc || wlasnyKadr ? orbita.domR * po / przed : odleglosc(WIDOKI[stan.widok]);
+      orbita.skaluj(r / orbita.domR, granice(r));
     }
     odswiez();
   }
@@ -517,27 +489,18 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     return {czesc: c, obiekt, punkt: t?.point};
   }
 
-  let nacisk = null;
-  canvas.addEventListener('pointerdown', e => {
-    nacisk = nacisk ? {wiele: true} : {x: e.clientX, y: e.clientY, t: e.timeStamp};
-  });
-  const puszczone = e => {
-    const n = nacisk;
-    nacisk = null;
-    if (!n || n.wiele || e.type === 'pointercancel') return;
-    if (Math.hypot(e.clientX - n.x, e.clientY - n.y) > 8 || e.timeStamp - n.t > 600) return;
-    const r = canvas.getBoundingClientRect(), n1 = numerPod(e.clientX - r.left, e.clientY - r.top);
-    if (n1) { naZadanie(n1.id); return; }
-    const t = pod(e.clientX - r.left, e.clientY - r.top, e.pointerType);
-    if (t.czesc) naWybor(t.czesc.id, t.obiekt);
-    else if (t.obiekt) naNazwe(t.obiekt, dane.nazwy[t.obiekt]);
-    if (!t.czesc && t.obiekt && t.punkt) pokazNazwe(dane.nazwy[t.obiekt], t.punkt);
-  };
-  canvas.addEventListener('pointerup', puszczone);
-  canvas.addEventListener('pointercancel', puszczone);
+  let podPalcem = {};
+  function dotkniete({numer, czesc, obiekt, punkt}) {
+    if (numer) naZadanie(numer.id);
+    else if (czesc) naWybor(czesc.id, obiekt);
+    else if (obiekt) {
+      naNazwe(obiekt, dane.nazwy[obiekt]);
+      if (punkt) pokazNazwe(dane.nazwy[obiekt], punkt);
+    }
+  }
   let ostatniRuch = 0;
   canvas.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || e.buttons || lot || e.timeStamp - ostatniRuch < 60) return;
+    if (e.pointerType !== 'mouse' || e.buttons || orbita.leci || e.timeStamp - ostatniRuch < 60) return;
     ostatniRuch = e.timeStamp;
     const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = pod(x, y);
     canvas.classList.toggle('czesc', !!t.czesc || !!numerPod(x, y) || /^maska/.test(t.obiekt));
@@ -627,7 +590,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
   // porcjami po kilka milisekund, żeby nie blokować następnego ruchu palcem.
   let ktora = 0, inaczej = false, kropkiGotowe = false;
   function sprawdzKropki() {
-    if (lot || ruchMaski || ruchPodnosnika) return;
+    if (wRuchu()) return;
     const t0 = performance.now();
     while (ktora < kropki.length) {
       if (performance.now() - t0 > 6) { spoczynekId = setTimeout(sprawdzKropki, 0); return; }
@@ -663,7 +626,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     const noc = css('--noc') === '1';
     scena.environmentIntensity = noc ? .5 : .78;
     slonce.intensity = noc ? .9 : 1.6;
-    unies(uniesienie);
+    unies(osPodnosnika.x);
     duch.uniforms.uKolor.value.set(css('--tusz'));
     tloPrzygaszenia.value.set(css('--posadzka'));
     odswiez();
@@ -674,32 +637,26 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     zmiana = {od: przygaszenie.value, na, duchOd: stan.rentgen && !stan.czesc ? 2.2 : 1, ms: spokojnie.matches ? 1 : 320, t0: 0};
     odswiez();
   }
-  function ruszMaske(otwarta) {
-    const na = otwarta ? MASKA_OTWARTA : 0;
-    if (Math.abs(maska.rotation.x - na) < .001) return;
-    ruchMaski = {od: maska.rotation.x, na, ms: spokojnie.matches ? 1 : 1000, t0: 0};
+  function rusz(os, na, odpowiedz, pokaz) {
+    if (spokojnie.matches) { os.ustaw(na); pokaz(na); } else if (os.cel !== na) os.lec(na, odpowiedz);
   }
+  const ruszMaske = otwarta => rusz(osMaski, otwarta ? MASKA_OTWARTA : 0, 620, x => { maska.rotation.x = x; });
 
   // Auto jedzie w górę: tak naprawdę opada garaż, więc wszystkie punkty na aucie zostają na swoich miejscach.
   function unies(k) {
     const noc = css('--noc') === '1';
-    uniesienie = k;
     pokoj.position.y = -PODNOSNIK * k;
     lampa.intensity = (noc ? 2.6 : 3.2) * k;
     cien.material.opacity = (noc ? .8 : .6) * (1 - .8 * k);
   }
-  function ruszPodnosnik(wGore, ms) {
-    const na = wGore ? 1 : 0;
-    if (Math.abs(uniesienie - na) < .001) return;
-    ruchPodnosnika = {od: uniesienie, na, ms: spokojnie.matches ? 1 : ms, t0: 0};
-  }
+  const ruszPodnosnik = wGore => rusz(osPodnosnika, wGore ? 1 : 0, 620, unies);
 
   /* --- to, czego używa reszta strony --- */
   const api = {
     widok(nazwaWidoku, bezLotu) {
       stan.widok = nazwaWidoku;
       ruszMaske(nazwaWidoku === 'silnik');
-      ruszPodnosnik(nazwaWidoku === 'spod', bezLotu ? 1000 : 1100);
+      ruszPodnosnik(nazwaWidoku === 'spod');
       ubierz();
       zmien();
       for (const k of kropki) k.widac = false;
@@ -724,14 +681,14 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
       stan.cel = obiekt && punkty.has(obiekt) ? obiekt : klucz(c);
       ubierz();
       zmien();
-      doCzesci(c, stan.cel, 1000);
+      doCzesci(c, stan.cel);
     },
     odznacz() {
       if (!stan.czesc) return;
       stan.czesc = null;
       ubierz();
       zmien();
-      doWidoku(stan.widok, 900);
+      doWidoku(stan.widok);
     },
     // lista: [{id zadania, nr, czesc, status}]
     zadania(lista) {
@@ -754,9 +711,12 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     stan: () => ({widok: stan.widok, rentgen: stan.rentgen, czesc: stan.czesc?.id ?? null}),
     // do testów: czy scena stoi i gdzie na ekranie jest część
     test: {
-      spokoj: () => !lot && !ruchMaski && !ruchPodnosnika && !zmiana && !klatkaId && kropkiGotowe,
-      kamera: id => doCzesci(czesci.get(id), klucz(czesci.get(id)), 1),
+      spokoj: () => !wRuchu() && !zmiana && !klatkaId && kropkiGotowe,
+      kamera: id => doCzesci(czesci.get(id), klucz(czesci.get(id)), 0),
       poz: () => kamera.position.toArray(),
+      orbita: () => ({...orbita.teraz(), leci: orbita.leci, maska: osMaski.x, podnosnik: osPodnosnika.x}),
+      dotkniete: (x, y) => trafienie(x, y)?.point.toArray(),
+      naEkran: p => naEkran(new T.Vector3(...p)),
       kolory: () => ['lakier', 'grill'].map(n => '#' + wzorce.get(n).color.getHexString()),
       kropki: () => kropki.filter(k => k.i.classList.contains('widac')).map(k => k.c.id),
       gdzie: id => naEkran(punkty.get(klucz(czesci.get(id)))),
@@ -800,9 +760,10 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
 
   // Jedyny ruch bez pytania: krótki najazd na początku.
   const start = WIDOKI.nadwozie;
-  ustaw(new T.Vector3(...start.cel), 96 * RAD, 7 * RAD, odleglosc(start) * 1.12);
+  const r0 = odleglosc(start);
+  orbita.ustaw({cel: start.cel, az: 96 * RAD, el: 7 * RAD, r: r0 * 1.12, granice: granice(r0)});
   // Najwyżej 4 s: gdyby przeglądarka nie zgłosiła końca, auto i tak się pokaże.
   await Promise.race([renderer.compileAsync(scena, kamera).catch(() => {}), new Promise(ok => setTimeout(ok, 4000))]);
-  doWidoku('nadwozie', 1900);
+  doWidoku('nadwozie', 1000);
   return api;
 }

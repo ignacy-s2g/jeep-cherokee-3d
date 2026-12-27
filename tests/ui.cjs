@@ -12,7 +12,7 @@ const obce = [];
 let dobre = 0;
 const zle = [];
 const sprawdz = (nazwa, warunek, wiecej = '') => {
-  if (warunek) dobre++;
+  if (warunek) { dobre++; if (process.env.GADAJ) console.log(`  ok   ${nazwa} ${wiecej}`); }
   else { zle.push(nazwa); console.log(`  ŹLE  ${nazwa} ${wiecej}`); }
 };
 const stan = s => s.evaluate(() => window.scenaTest.stan());
@@ -335,7 +335,7 @@ async function numery(b, srv) {
   await k.close();
 }
 
-const ekrany = require('./ekrany.cjs')({sprawdz, stan});
+const ekrany = require('./ekrany.cjs')({sprawdz, stan}), gesty = require('./gesty.cjs')({sprawdz});
 const kolejno = (...lista) => async (b, srv) => { for (const f of lista) await f(b, srv); };
 const ekrany_a = kolejno(ekrany.start, ekrany.przebieg), ekrany_b = ekrany.zrobione, ekrany_c = kolejno(ekrany.dwaokna, ekrany.historia), ekrany_d = kolejno(ekrany.bezzapisu, ekrany.nawigacja);
 
@@ -343,7 +343,7 @@ const CZESCI = {
   telefon: (b, srv) => karty(b, srv, 'telefon', 0), telefon2: (b, srv) => karty(b, srv, 'telefon', 1),
   laptop: (b, srv) => karty(b, srv, 'laptop', 0), laptop2: (b, srv) => karty(b, srv, 'laptop', 1),
   przeglad: async (b, srv) => { await przeglad(b, srv, 'telefon', {}); await przeglad(b, srv, 'laptop', {baza: przyklad()}); await numery(b, srv); },
-  drobne, rozmiary, ekrany_a, ekrany_b, ekrany_c, ekrany_d, przewodnik: ekrany.przewodnik,
+  drobne, rozmiary, ekrany_a, ekrany_b, ekrany_c, ekrany_d, przewodnik: ekrany.przewodnik, ...gesty,
 };
 
 async function jedna(nazwa) {

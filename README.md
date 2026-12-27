@@ -17,15 +17,16 @@ Działa: model 3D z opisanymi częściami, terminy serwisu, kontrola miesięczna
 | `app/data/specs.json` | płyny, ilości i momenty dokręcania, każda wartość z numerem strony |
 | `app/js/schedule.js`, `vin.js`, `ics.js` | liczenie terminów, odczyt VIN i plik do Kalendarza, bez dotykania strony |
 | `app/js/store.js` | zapis w bazie strony w Claude, wspólny dla telefonu i komputera |
+| `app/js/scene.js`, `gesty.js`, `ruch.js` | scena 3D, obracanie i przybliżanie palcem, sprężyny i ślizg |
 | `app/js/tasks.js`, `forms.js`, `history.js`, `photos.js` | ekrany: zadania i przewodnik, formularze, historia i dane auta, zdjęcia |
 | `model/` | skrypty, które budują model 3D, i gotowy `xj.glb` do podglądu |
 | `tests/` | testy liczenia i strony w Chromium. `udawany-claude.js` zastępuje bazę, pliki i zdjęcia z Claude |
-| `tools/` | porównanie liczb z instrukcją |
+| `tools/` | porównanie liczb z instrukcją, źródło paczki three.js |
 
 ## Polecenia
 
 ```
-node --test tests/*.test.js       # terminy, VIN, plik do Kalendarza, zapis i dane
+node --test tests/*.test.js       # terminy, VIN, plik do Kalendarza, zapis, dane i sprężyny
 node tests/ui.cjs                 # cała strona, kilka minut (Playwright i Chromium)
 node tests/ui.cjs ekrany_a        # jedna część, nazwy są na końcu tests/ui.cjs
 python3 -I tools/verify_specs.py instrukcja.pdf   # czy każda liczba ma cytat na podanej stronie PDF
