@@ -1,7 +1,7 @@
 // node --test tests/*.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {doZrobienia, dniMiedzy, dodajDni, dodajMiesiace, odczyty, odmiana, okres, opisTerminu, otwarteUwagi, tempo, termin, terminy} from '../app/js/schedule.js';
+import {doZrobienia, dniMiedzy, dodajDni, dodajMiesiace, odczyty, odmiana, okres, opisTerminu, otwarteUwagi, skok, sprzecznosc, tempo, termin, terminy, zaczety} from '../app/js/schedule.js';
 
 const OLEJ = {id: 'olej', waga: 2, odstep: {A: {km: 12000, mies: 6}, B: {km: 5000}}};
 const HAMULCE = {id: 'hamulce', waga: 1, odstep: {A: {km: 36000, mies: 18}, B: {km: 19000}}};
@@ -157,4 +157,59 @@ test('polskie odmiany', () => {
   assert.deepEqual([2, 5, 12, 22, 25].map(n => odmiana(n, 'miesiąc', 'miesiące', 'miesięcy').slice(-8)), ['miesiące', 'miesięcy', 'miesięcy', 'miesiące', 'miesięcy']);
   assert.equal(okres(61), '2\u00a0miesiące');
   assert.equal(odmiana(12000, 'kilometr', 'kilometry', 'kilometrów'), '12\u00a0000\u00a0kilometrów');
+});
+
+test('przegląd przerwany w połowie nie liczy się jako zrobiony, ale wraca na sam początek listy', () => {
+  const s = stan([wpis('kontrola', '2026-10-03', null), wpis('kontrola', '2026-12-05', null, {wTrakcie: true, punkty: {opony: 'ok'}})]);
+  assert.deepEqual(co(MIESIECZNA, s, '2026-12-06'), ['zalegle', 'czas']);
+  assert.equal(zaczety(s, 'kontrola').dzien, '2026-12-05');
+  assert.equal(terminy([HAMULCE, WODA, OLEJ, MIESIECZNA], s, '2026-12-06')[0].zadanie.id, 'kontrola');
+  const swiezy = stan([wpis('kontrola', '2026-12-05', null), wpis('kontrola', '2026-12-06', null, {wTrakcie: true})]);
+  assert.deepEqual(doZrobienia(terminy([MIESIECZNA], swiezy, '2026-12-06')).map(t => t.zadanie.id), ['kontrola']);
+});
+
+test('nowa liczba kłóci się z wcześniejszym większym albo późniejszym mniejszym odczytem', () => {
+  const s = stan([wpis('olej', '2026-06-01', 182000), wpis('swiece', '2025-01-01', 500000, {okolo: true})], [['2026-01-10', 180000], ['2026-12-01', 187000]]);
+  assert.equal(sprzecznosc(s, '2026-12-27', 186999).km, 187000);
+  assert.equal(sprzecznosc(s, '2026-12-01', 186999).km, 187000);     // tego samego dnia licznik też nie maleje
+  assert.equal(sprzecznosc(s, '2026-03-01', 183000).dzien, '2026-06-01');
+  assert.equal(sprzecznosc(s, '2026-03-01', 181000), null);
+  assert.equal(sprzecznosc(s, '2025-12-01', 170000), null);
+  assert.equal(sprzecznosc(stan(), '2026-12-27', 1), null);
+});
+
+test('najnowsze uwagi są pierwsze, a zamknięte znikają', () => {
+  const s = stan([
+    wpis('kontrola', '2026-11-07', null, {uwagi: [{punkt: 'opony', tekst: 'bąbel'}, {punkt: 'olej', tekst: 'mało', zamknieta: '2026-11-08'}]}),
+    wpis('kontrola', '2026-12-05', null, {wTrakcie: true, uwagi: [{punkt: 'swiatla', tekst: 'nie świeci'}]}),
+  ]);
+  assert.deepEqual(otwarteUwagi(s).map(u => u.punkt), ['swiatla', 'opony']);
+});
+
+test('nowa odpowiedź na ten sam punkt zastępuje starą uwagę, a pominięcie jej nie zamyka', () => {
+  const stara = wpis('kontrola', '2026-12-05', null, {punkty: {opony: 'uwaga', olej: 'uwaga'}, uwagi: [{punkt: 'opony', tekst: 'bąbel'}, {punkt: 'olej', tekst: 'mało'}]});
+  const nowa = (punkty, uwagi = []) => stan([stara, wpis('kontrola', '2027-01-02', null, {wTrakcie: true, punkty, uwagi})]);
+  assert.deepEqual(otwarteUwagi(nowa({opony: 'ok', olej: 'pominiete'})).map(u => u.tekst), ['mało']);
+  assert.deepEqual(otwarteUwagi(nowa({opony: 'uwaga'}, [{punkt: 'opony', tekst: 'nadal bąbel'}])).map(u => u.tekst), ['nadal bąbel', 'mało']);
+  assert.equal(otwarteUwagi(stan([stara, wpis('zerowy', '2027-01-02', null, {punkty: {opony: 'ok'}})])).length, 2);
+});
+
+test('literówka w przebiegu nie psuje następnych liczb', () => {
+  const o = (dzien, km, zapisano = '') => ({dzien, km, zapisano}), km = (...przebiegi) => odczyty({przebiegi}).map(x => x.km);
+  const start = o('2026-10-01', 183100), dobry = o('2026-12-20', 187400, '1');
+  assert.deepEqual(km(start, o('2026-12-20', 287400, '1'), o('2026-12-20', 187400, '2')), [183100, 187400]);   // o cyfrę za dużo i poprawka
+  assert.deepEqual(km(start, dobry, o('2026-12-27', 18740)), [18740]);                                         // potwierdzony ostatni odczyt wygrywa
+  assert.deepEqual(km(start, dobry, o('2026-12-27', 18740), o('2027-01-10', 188000)), [183100, 187400, 188000]);
+  assert.deepEqual(km(dobry, o('2026-12-27', 18740), o('2027-01-10', 188000)), [187400, 188000]);              // równie długie: mniejszy skok
+  const poprawione = {przebiegi: [start, o('2026-12-20', 287400, '1'), o('2026-12-20', 187400, '2')]};
+  assert.equal(sprzecznosc(poprawione, '2026-12-27', 187500), null);
+});
+
+test('skok: za dużo kilometrów jak na liczbę dni', () => {
+  const s = {przebiegi: [{dzien: '2026-12-20', km: 187400}]};
+  assert.equal(skok(s, '2026-12-27', 287400).km, 187400);
+  assert.equal(skok(s, '2026-12-20', 192400), null);                 // do 5000 km zawsze wolno, bo ktoś mógł wrócić z trasy
+  assert.equal(skok(s, '2026-12-20', 192401).km, 187400);
+  assert.equal(skok(s, '2027-12-20', 260000), null);
+  assert.equal(skok({}, '2026-12-27', 187400), null);
 });

@@ -129,10 +129,10 @@ function garaz() {
 const przygaszenie = {value: 0}, tloPrzygaszenia = {value: new T.Color()};
 
 // Wspólny suwak: gdy część jest wybrana, reszta auta blednie.
-function zPrzygaszeniem(m, wybrana) {
+function zPrzygaszeniem(m, {przygasa = true, obrys = 0} = {}) {
   m.onBeforeCompile = s => {
-    s.uniforms.uPrzygas = wybrana ? {value: 0} : przygaszenie;
-    s.uniforms.uObrys = {value: wybrana ? 1 : 0};
+    s.uniforms.uPrzygas = przygasa ? przygaszenie : {value: 0};
+    s.uniforms.uObrys = {value: obrys};
     s.uniforms.uTlo = tloPrzygaszenia;
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uPrzygas, uObrys;uniform vec3 uTlo;')
@@ -230,7 +230,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
   const wyroznione = new Map();
   const wyroznij = m => {
     if (!wyroznione.has(m)) {
-      const k = zPrzygaszeniem(m.clone(), true);
+      const k = zPrzygaszeniem(m.clone(), {przygasa: false, obrys: 1});
       Object.assign(k, {stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp});
       wyroznione.set(m, k);
     }
@@ -238,14 +238,12 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     k.color.copy(m.color);
     return k;
   };
-  // Części z pierwszych zadań lekko się żarzą.
+  // Części z pierwszych zadań mają ten sam żółty kontur, ale tylko tam, gdzie je widać.
   const zarzace = new Set(), zarzoneMaterialy = new Map();
   const zarzacy = m => {
-    if (!m.emissive) return m;
     if (!zarzoneMaterialy.has(m)) {
-      const k = zPrzygaszeniem(m.clone());
-      k.emissive.set('#ff8a00');
-      k.emissiveIntensity = .42;
+      const k = zPrzygaszeniem(m.clone(), {obrys: .5});
+      Object.assign(k, {stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp});
       zarzoneMaterialy.set(m, k);
     }
     const k = zarzoneMaterialy.get(m);
@@ -258,9 +256,9 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc, stencilZPass: T.ReplaceStencilOp,
   });
   // Kontur: ta sama bryła przesunięta o 2 px w ośmiu kierunkach, tylko poza samą częścią.
-  const kontury = Array.from({length: 8}, (_, i) => {
+  const zrobKontury = depthTest => Array.from({length: 8}, (_, i) => {
     const m = new T.MeshBasicMaterial({
-      color: '#ffc414', transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+      color: '#ffc414', transparent: true, depthTest, depthWrite: false, toneMapped: false,
       stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc,
     });
     const przesun = {value: new T.Vector2()}, kat = i * Math.PI / 4;
@@ -273,6 +271,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     m.customProgramCacheKey = () => 'kontur';
     return m;
   });
+  const kontury = zrobKontury(false), konturyZarzacych = zrobKontury(true);
   const przeswity = new T.Group();
   scena.add(przeswity);
 
@@ -282,20 +281,20 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     przeswity.clear();
     for (const s of siatki) {
       const {obiekt, blacha, material} = s.userData;
-      const wybrana = obiekt === zObrysem;
+      const wybrana = obiekt === zObrysem, zarzy = !stan.czesc && zarzace.has(obiekt) && !(stan.rentgen && blacha);
       const duchem = stan.rentgen && blacha || odsloniete.some(o => obiekt.startsWith(o));
       s.visible = !(stan.rentgen && PODLOGA.test(obiekt)) && !(stan.widok === 'spod' && obiekt === 'zaslona');
-      s.renderOrder = wybrana ? 2 : 0;
-      if (wybrana) {
-        s.material = wyroznij(material);
-        for (const m of [przeswit, ...kontury]) {
+      s.renderOrder = wybrana || zarzy ? 2 : 0;
+      if (wybrana || zarzy) {
+        s.material = wybrana ? wyroznij(material) : zarzacy(material);
+        for (const m of wybrana ? [przeswit, ...kontury] : konturyZarzacych) {
           const p = new T.Mesh(s.geometry, m);
           p.matrixAutoUpdate = false;
           p.matrix.copy(s.matrixWorld);
           p.renderOrder = m === przeswit ? 3 : 4;
           przeswity.add(p);
         }
-      } else s.material = duchem ? duch : !stan.czesc && zarzace.has(obiekt) ? zarzacy(material) : material;
+      } else s.material = duchem ? duch : material;
     }
   }
 
@@ -475,7 +474,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     const p = nakladka.przycisk;
     zajete = {x: p.offsetLeft, y: p.offsetTop + p.offsetHeight};
     dol = wys - nakladka.pasek.offsetTop;
-    for (const k of kontury) k.userData.ustaw();
+    for (const k of [...kontury, ...konturyZarzacych]) k.userData.ustaw();
     renderer.setPixelRatio(gestosc);
     renderer.setSize(szer, wys, false);
     kamera.aspect = szer / wys;
@@ -741,7 +740,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
         const c = czesci.get(n.czesc), i = document.createElement('b');
         i.textContent = n.nr;
         i.dataset.status = n.status;
-        if (!miejsca.has(c)) for (const o of c.obiekty) zarzace.add(o);
+        if (!miejsca.has(c)) zarzace.add(klucz(c));
         return {...n, c, i, p: punkty.get(klucz(c)), widac: false};
       });
       nakladka.numery.replaceChildren(...numery.map(n => n.i));

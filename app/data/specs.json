@@ -23,7 +23,7 @@
   "reduktor_korki": {"nazwa": "Oba korki", "wartosc": "20–34 N·m", "strony": [1639]},
   "most_olej": {"nazwa": "Olej w mostach", "wartosc": "SAE 80W-90, klasa API GL-5", "strony": [63, 95]},
   "most_przod_ilosc": {"nazwa": "Przedni most", "wartosc": "1,48 l", "strony": [17, 64]},
-  "most_tyl_ilosc": {"nazwa": "Tylny most", "wartosc": "1,66 l w moście 194 albo 2,08 l w moście 8 1/4", "strony": [17]},
+  "most_tyl_ilosc": {"nazwa": "Tylny most", "wartosc": "1,66 l w moście 194 albo 2,08 l w moście 8 1/4", "wedlug": {"pole": "most", "194": "1,66 l", "8 1/4": "2,08 l"}, "strony": [17]},
   "most_pokrywa": {"nazwa": "Śruby pokrywy mostu", "wartosc": "41 N·m, na krzyż", "strony": [68]},
   "akumulator_napiecie": {"nazwa": "Napięcie po postoju", "wartosc": "12,6 V pełny, 12,2 V połowa, 11,7 V pusty", "strony": [291]}
 }

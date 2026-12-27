@@ -1,4 +1,4 @@
-// Lista części, karta części i wybór lakieru. Działa także bez 3D.
+// Wspólne klocki strony, lista i karta części oraz wybór lakieru. Działa także bez 3D.
 
 // Lakiery rocznika 1999 (s. 1697). Barwy na ekranie są dobrane na oko.
 export const LAKIERY = [
@@ -14,6 +14,11 @@ export const LAKIERY = [
   {kod: 'SW1', nazwa: 'Stone White', kolor: '#e4e3dc', perla: false},
 ];
 
+// Spójnik nie zostaje sam na końcu wiersza, a liczba nie rozstaje się z jednostką.
+const spojniki = /(^|[\s„(])([aiouwz]) /gi;
+const twarde = t => t.replace(spojniki, '$1$2\u00a0').replace(spojniki, '$1$2\u00a0').replace(/(\d) (?=(?:km|V|l|mm|cm|m|N·m|bar|°C|zł)(?![\p{L}\d]))/gu, '$1\u00a0')
+  .replace(/(^|[\s(])s\. (?=\d)/g, '$1s.\u00a0').replace(/(\d–)(?=\d)/g, '$1\u2060');
+
 // Tekst zawsze trafia do strony jako tekst, nigdy jako HTML.
 export function el(znacznik, cechy = {}, ...dzieci) {
   const e = document.createElement(znacznik);
@@ -22,9 +27,20 @@ export function el(znacznik, cechy = {}, ...dzieci) {
     else if (k === 'class') e.className = w;
     else if (w !== null && w !== undefined) e.setAttribute(k, w);
   }
-  e.append(...dzieci.filter(d => d !== null && d !== undefined && d !== false));
+  e.append(...dzieci.filter(d => d !== null && d !== undefined && d !== false).map(d => typeof d === 'string' ? twarde(d) : d));
   return e;
 }
+
+/** Podmienia treść i oddaje fokus przyciskowi o tym samym `data-k`, gdy dane odświeżą się pod palcem. */
+export function podmien(cel, ...dzieci) {
+  const k = cel.contains(document.activeElement) && document.activeElement.dataset.k;
+  cel.replaceChildren(...dzieci.filter(Boolean));
+  if (k) cel.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
+}
+
+export const pelnaData = d => new Date(`${d}T12:00`).toLocaleDateString('pl-PL', {day: 'numeric', month: 'long', year: 'numeric'});
+// „187 400”, „187.400” i „187400,5” znaczą to samo: części dziesiętne odpadają. Puste pole daje 0.
+export const czytajKm = t => Number(t.trim().replace(/[.,]\d{1,2}$/, '').replace(/\D/g, ''));
 
 const strzalka = () => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -38,9 +54,11 @@ const strzalka = () => {
   return s;
 };
 
-const zdanie = z => typeof z === 'string' ? [z] : [z.t, ' ', el('span', {class: 'nasze'}, '(nasza rada)')];
+export const powrot = app => el('button', {id: 'wroc', type: 'button', onclick: () => app.wroc()}, strzalka(), el('span', {}, app.dokad()));
 
-const strony = s => {                                          // 18, 236–237
+export const zdanie = z => typeof z === 'string' ? [z] : [z.t, ' ', el('span', {class: 'nasze'}, '(nasza rada)')];
+
+export const strony = s => {                                          // 18, 236–237
   const zakresy = [];
   for (const n of s) {
     const z = zakresy.at(-1);
@@ -70,17 +88,20 @@ export function ulozListe(cel, widok) {
   return pierwsza;
 }
 
-export function rysujKarte(cel, c, naPowrot) {
-  const kroki = c.kroki?.length ? [el('h3', {}, 'Co zrobić'), el(c.kroki.length > 1 ? 'ol' : 'p', {},
-    ...(c.kroki.length > 1 ? c.kroki.map(k => el('li', {}, ...zdanie(k))) : zdanie(c.kroki[0])))] : [];
-  cel.replaceChildren(
-    el('button', {id: 'wroc', type: 'button', onclick: naPowrot}, strzalka(), 'Wszystkie części'),
+export const kroki = lista => lista.length > 1 ? el('ol', {class: 'kroki'}, ...lista.map(k => el('li', {}, ...zdanie(k)))) : el('p', {}, ...zdanie(lista[0]));
+export const uwaga = z => el('div', {class: 'uwaga'}, el('h3', {}, 'Uwaga'), el('p', {}, ...zdanie(z)));
+
+/** `zadania`: wiersze zadań, które dotyczą tej części. */
+export function rysujKarte(cel, c, app, zadania) {
+  podmien(cel,
+    powrot(app),
     el('h2', {tabindex: '-1'}, c.nazwa),
     el('p', {class: 'en'}, 'W instrukcji: ', el('span', {lang: 'en'}, c.en)),
     ...(c.gdzie ? [el('h3', {}, 'Gdzie jest'), el('p', {}, c.gdzie)] : []),
     ...(c.poco ? [el('h3', {}, 'Do czego służy'), el('p', {}, c.poco)] : []),
-    ...kroki,
-    ...(c.uwaga ? [el('div', {class: 'uwaga'}, el('h3', {}, 'Uwaga'), el('p', {}, ...zdanie(c.uwaga)))] : []),
+    ...(c.kroki?.length ? [el('h3', {}, 'Co zrobić'), kroki(c.kroki)] : []),
+    c.uwaga && uwaga(c.uwaga),
+    ...(zadania.length ? [el('h3', {}, 'Zadania przy tej części'), el('ul', {class: 'zadania'}, ...zadania)] : []),
     el('p', {class: 'zrodlo'}, `Źródło: instrukcja serwisowa, s. ${strony(c.strony)}.`),
   );
 }

@@ -1,7 +1,7 @@
 // Zapis danych: kiedy strona mówi, że baza milczy, i co się dzieje przy błędach.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {dzisiaj, ostatniPrzebieg, opisBledu, stworzMagazyn} from '../app/js/store.js';
+import {czytajKopie, dzisiaj, kopia, opisBledu, ostatniPrzebieg, stworzMagazyn} from '../app/js/store.js';
 
 const czekaj = ms => new Promise(ok => setTimeout(ok, ms));
 function baza({dokumenty = {}, zPamieci = false, blad = null, zapis = async () => {}} = {}) {
@@ -104,4 +104,26 @@ test('profil: pierwszy zapis tworzy, następne dopisują, jeden naraz', async ()
 test('dzień według zegara urządzenia i opis każdego błędu', () => {
   assert.equal(dzisiaj(new Date(2027, 0, 5, 23, 59)), '2027-01-05');
   for (const code of ['cisza', 'quota_exceeded', 'invalid_argument', 'cokolwiek', undefined]) assert.ok(opisBledu({code}).length > 20);
+});
+
+test('ostatni przebieg może pochodzić z wpisu o serwisie, ale nie z liczby wpisanej mniej więcej', () => {
+  const przebiegi = [{km: 187000, dzien: '2026-12-01'}];
+  assert.equal(ostatniPrzebieg({przebiegi, wpisy: [{zadanie: 'olej', dzien: '2026-12-20', km: 187600}]}).km, 187600);
+  assert.equal(ostatniPrzebieg({przebiegi, wpisy: [{zadanie: 'olej', dzien: '2026-12-20', km: 190000, okolo: true}]}).km, 187000);
+  assert.equal(ostatniPrzebieg({przebiegi, wpisy: [{zadanie: 'olej', dzien: '2026-12-20', km: 187000, kmOkolo: true}]}).dzien, '2026-12-01');
+  assert.equal(ostatniPrzebieg({przebiegi: [], wpisy: []}), null);
+});
+
+test('kopia historii wraca bez zmian, a obcy lub zepsuty plik dostaje zrozumiałą odpowiedź', () => {
+  const stan = {status: 'gotowe', profil: {jazda: 'B'}, przebiegi: [{id: 'a1', km: 187000, dzien: '2026-12-01', zapisano: '2026-12-01T10:00:00.000Z'}],
+    wpisy: [{id: 'b-2', zadanie: 'olej', dzien: '2026-12-20', km: 187600, notatka: 'Zażółć „gęślą” jaźń'}]};
+  const {status, ...tresc} = stan;
+  assert.deepEqual(czytajKopie(kopia(stan)), tresc);
+  assert.match(czytajKopie('nie json').blad, /nie da się odczytać/);
+  assert.match(czytajKopie('[1,2]').blad, /nie jest kopia/);
+  assert.match(czytajKopie('null').blad, /nie jest kopia/);
+  assert.match(czytajKopie(JSON.stringify({plik: 'moj-jeep', wersja: 2})).blad, /nowszej wersji/);
+  assert.match(czytajKopie(JSON.stringify({plik: 'moj-jeep', wersja: 1, wpisy: 'x'})).blad, /pusta/);
+  const zle = {plik: 'moj-jeep', wersja: 1, przebiegi: [{id: '../car', km: 5, dzien: '2026-12-01'}, {id: 'ok', km: 5, dzien: '2026-12-01'}, {id: 'c', km: 'x', dzien: '2026-12-01'}, null]};
+  assert.deepEqual(czytajKopie(JSON.stringify(zle)).przebiegi.map(p => p.id), ['ok']);
 });

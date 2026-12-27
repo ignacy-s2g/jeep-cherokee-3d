@@ -19,9 +19,40 @@ export function dodajMiesiace(dzien, n) {
 }
 export const wedlugDnia = (a, b) => a.dzien.localeCompare(b.dzien) || String(a.zapisano).localeCompare(String(b.zapisano));
 
-/** Stany licznika z pola przebiegu i z wpisów, od najstarszego. Kilometry „mniej więcej” się nie liczą. */
-export const odczyty = ({przebiegi = [], wpisy = []}) =>
-  [...przebiegi, ...wpisy.filter(w => Number.isInteger(w.km) && !w.okolo)].sort(wedlugDnia);
+/**
+ * Stany licznika z pola przebiegu i z wpisów, od najstarszego. Kilometry „mniej więcej” się nie liczą.
+ * Licznik się nie cofa, więc literówkę zdradza to, że nie pasuje do reszty: bierzemy najdłuższy
+ * ciąg rosnący, który kończy się na ostatnim odczycie, a z równie długich ten z mniejszym skokiem.
+ */
+export function odczyty({przebiegi = [], wpisy = []}) {
+  const lista = [...przebiegi, ...wpisy.filter(w => Number.isInteger(w.km) && !w.okolo && !w.kmOkolo)].sort(wedlugDnia);
+  const ile = [], przed = [], dobre = [];
+  lista.forEach((o, i) => {
+    ile[i] = 1;
+    przed[i] = -1;
+    for (let j = 0; j < i; j++) {
+      if (lista[j].km > o.km || ile[j] + 1 < ile[i]) continue;
+      if (ile[j] + 1 > ile[i] || lista[j].km >= lista[przed[i]].km) { ile[i] = ile[j] + 1; przed[i] = j; }
+    }
+  });
+  for (let i = lista.length - 1; i >= 0; i = przed[i]) dobre.unshift(lista[i]);
+  return dobre;
+}
+
+/** Odczyt, z którym kłóci się nowa liczba: wcześniej było więcej kilometrów albo później mniej. */
+export function sprzecznosc(stan, dzien, km) {
+  const lista = odczyty(stan);
+  return lista.filter(o => o.dzien <= dzien && o.km > km).at(-1) ?? lista.find(o => o.dzien > dzien && o.km < km) ?? null;
+}
+
+/** Ostatni odczyt, od którego do nowej liczby jest nienaturalnie daleko: pewnie dodatkowa cyfra. */
+export function skok(stan, dzien, km) {
+  const o = odczyty(stan).at(-1);
+  return o && km - o.km > Math.max(5000, 1000 * dniMiedzy(o.dzien, dzien)) ? o : null;
+}
+
+/** Przegląd przerwany w połowie. Kontrola trwa czasem cały dzień, bo zaczyna się na zimnym silniku, a kończy po jeździe. */
+export const zaczety = (stan, id) => stan.wpisy.filter(w => w.wTrakcie && w.zadanie === id).sort(wedlugDnia).at(-1) ?? null;
 
 /** Kilometry na dzień z dwóch odczytów oddalonych o co najmniej 14 dni, w miarę możności z ostatniego roku. */
 export function tempo(lista) {
@@ -43,7 +74,7 @@ export function odstep(zadanie, jazda) {
  * albo zdarzenie (głęboka woda, zdjęte koło) się nie wydarzyło.
  */
 export function termin(zadanie, stan, dzis) {
-  const ostatni = stan.wpisy.filter(w => w.zadanie === zadanie.id).sort(wedlugDnia).at(-1) ?? null;
+  const ostatni = stan.wpisy.filter(w => w.zadanie === zadanie.id && !w.wTrakcie).sort(wedlugDnia).at(-1) ?? null;
   const o = odstep(zadanie, stan.profil?.jazda);
   const t = {status: 'ok', powod: null, spi: false, ostatni, odstep: o,
     doKm: null, zostaloKm: null, doDnia: null, zostaloDni: null, prognoza: null, bezKm: false};
@@ -76,17 +107,25 @@ export function termin(zadanie, stan, dzis) {
   return t;
 }
 
-/** Rzeczy zaznaczone w przewodniku jako „Coś nie gra”, których nikt jeszcze nie zamknął. */
-export const otwarteUwagi = stan => stan.wpisy.flatMap(w => (w.uwagi ?? []).filter(u => !u.zamknieta).map(u => ({...u, wpis: w})));
+/** Rzeczy zaznaczone w przewodniku jako „Coś nie gra”. Znikają, gdy ktoś je zamknie albo gdy w późniejszym przeglądzie
+    ten sam punkt dostał nową odpowiedź. Najnowsze pierwsze. */
+export function otwarteUwagi(stan) {
+  const pozniej = new Set(), otwarte = [];
+  for (const w of [...stan.wpisy].sort(wedlugDnia).reverse()) {
+    for (const u of w.uwagi ?? []) if (!u.zamknieta && !pozniej.has(`${w.zadanie} ${u.punkt}`)) otwarte.push({...u, wpis: w});
+    for (const [punkt, wynik] of Object.entries(w.punkty ?? {})) if (wynik !== 'pominiete') pozniej.add(`${w.zadanie} ${punkt}`);
+  }
+  return otwarte;
+}
 
 const KOLEJNOSC = Object.keys(STATUSY);
 const pilne = s => s === 'zalegle' || s === 'sprawdz' ? 0 : 1;
-/** Zadania z terminami. Najpierw zaległe i nieznane, w nich bezpieczeństwo (waga 1), potem chłodzenie i olej, potem reszta. */
+/** Zadania z terminami. Najpierw zaczęte, potem zaległe i nieznane, w nich bezpieczeństwo (waga 1), potem chłodzenie i olej, potem reszta. */
 export function terminy(zadania, stan, dzis) {
-  return zadania.map(zadanie => ({zadanie, ...termin(zadanie, stan, dzis)})).sort((a, b) =>
-    pilne(a.status) - pilne(b.status) || a.zadanie.waga - b.zadanie.waga || KOLEJNOSC.indexOf(a.status) - KOLEJNOSC.indexOf(b.status));
+  return zadania.map(zadanie => ({zadanie, zaczety: zaczety(stan, zadanie.id), ...termin(zadanie, stan, dzis)})).sort((a, b) =>
+    !a.zaczety - !b.zaczety || pilne(a.status) - pilne(b.status) || a.zadanie.waga - b.zadanie.waga || KOLEJNOSC.indexOf(a.status) - KOLEJNOSC.indexOf(b.status));
 }
-export const doZrobienia = lista => lista.filter(t => !t.spi && t.status !== 'ok');
+export const doZrobienia = lista => lista.filter(t => t.zaczety || !t.spi && t.status !== 'ok');
 
 // Opisy po polsku.
 export const liczba = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');

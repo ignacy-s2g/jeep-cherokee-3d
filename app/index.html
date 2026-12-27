@@ -58,13 +58,26 @@
     </div>
   </section>
 
+  <nav id="zakladki" aria-label="Strona">
+    <button type="button" data-zakladka="auto" aria-current="page">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 16V9.5l2.2-4h13.6l2.2 4V16zM3 10h18M12 5.5V10M6 16v2.5M18 16v2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Auto</button>
+    <button type="button" data-zakladka="zadania">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6.5l1.8 1.8L9 5M4 16.5l1.8 1.8L9 15M12.5 7H20M12.5 17H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Zadania</button>
+    <button type="button" data-zakladka="historia">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 7.5V12l3 2M4.5 12a7.5 7.5 0 1 1 2.4 5.5M4.5 12L2.6 9.8M4.5 12l2.3-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Historia</button>
+  </nav>
+
   <section id="panel" aria-label="Opieka i części">
-    <div id="glowna">
-      <div id="teraz"></div>
+    <div id="auto">
+      <section id="teraz"></section>
+      <div id="stan-auta"></div>
       <div id="lista"></div>
     </div>
+    <div id="zadania" hidden></div>
+    <div id="historia" hidden></div>
     <article id="karta" hidden></article>
   </section>
+  <div id="powiadomienie" role="status"></div>
 </main>
 
 <script type="module" src="js/main.js"></script>
