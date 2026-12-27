@@ -66,12 +66,12 @@ export function panelPrzebiegu(app) {
     zmien.setAttribute('aria-expanded', tak);
     komunikat.textContent = '';
     potwierdzone = null;
-    if (tak) { km.value = ''; numer = null; km.focus(); } else zmien.focus();
+    if (tak) { km.value = ''; numer = null; app.pisz(km); } else { zmien.focus(); app.poPisaniu(); }
   }
   async function wyslij(e) {
     e.preventDefault();
     const ile = czytajKm(km.value), dzis = app.dzis();
-    if (!kmPoprawne(ile)) { komunikat.textContent = 'Wpisz liczbę z licznika, same cyfry.'; km.focus(); return; }
+    if (!kmPoprawne(ile)) { komunikat.textContent = 'Wpisz liczbę z licznika, same cyfry.'; app.pisz(km); return; }
     const pytanie = potwierdzone !== ile && podejrzane(magazyn.stan, dzis, ile);
     if (pytanie) { potwierdzone = ile; komunikat.textContent = pytanie; return; }
     zapisz.disabled = true;
@@ -119,9 +119,9 @@ export function kartaZrobione(app, k) {
     e.preventDefault();
     const ile = czytajKm(km.value), d = dzien.value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > dzis || d < '1999-01-01') { komunikat.textContent = 'Wybierz dzień, najpóźniej dzisiejszy.'; dzien.focus(); return; }
-    if (km.value.trim() && !kmPoprawne(ile)) { komunikat.textContent = 'Wpisz przebieg samymi cyframi albo zostaw puste pole.'; km.focus(); return; }
+    if (km.value.trim() && !kmPoprawne(ile)) { komunikat.textContent = 'Wpisz przebieg samymi cyframi albo zostaw puste pole.'; app.pisz(km); return; }
     const spor = ile && sprzecznosc(app.magazyn.stan, d, ile);
-    if (spor) { komunikat.textContent = opisSprzecznosci(spor, d, 'Popraw datę albo przebieg.'); km.focus(); return; }
+    if (spor) { komunikat.textContent = opisSprzecznosci(spor, d, 'Popraw datę albo przebieg.'); app.pisz(km); return; }
     zapisz.disabled = true;
     komunikat.textContent = zdjecia.jest() ? 'Wysyłam zdjęcia.' : 'Zapisuję.';
     try {
@@ -211,7 +211,7 @@ export function kartaPrzewodnika(app, k) {
     const zProfilu = p.zProfilu && profil[p.zProfilu], dawna = otwarteUwagi(magazyn.stan).find(u => u.wpis.zadanie === z.id && u.punkt === p.id);
     const przyciski = el('div', {class: 'akcje'},
       el('button', {type: 'button', class: 'glowny', onclick: () => {
-        if (pola && !pola.wartosc()) { komunikat.textContent = pola.brak; pola.el.querySelector('input').focus(); return; }
+        if (pola && !pola.wartosc()) { komunikat.textContent = pola.brak; app.pisz(pola.el.querySelector('input')); return; }
         zapiszPole();
         odpowiedz('ok');
       }}, pola ? 'Zapisz i dalej' : 'W porządku'),
@@ -239,7 +239,7 @@ export function kartaPrzewodnika(app, k) {
         } catch (blad) { komunikat.textContent = opisBledu(blad); dalej.disabled = false; }
       }}, pole('Co jest nie tak?', opis), zdjecie.el, el('div', {class: 'akcje'}, dalej, el('button', {type: 'button', class: 'drugi', onclick: () => { k.pisze = false; form.replaceWith(przyciski); }}, 'Anuluj')));
       przyciski.replaceWith(form);
-      opis.focus();
+      app.pisz(opis);
     }
   }
   const podsumowanie = () => {
@@ -252,8 +252,8 @@ export function kartaPrzewodnika(app, k) {
       el('form', {novalidate: '', onsubmit: async e => {
         e.preventDefault();
         const licznik = czytajKm(km.value), dzis = app.dzis(), spor = licznik && sprzecznosc(magazyn.stan, dzis, licznik);
-        if (km.value.trim() && !kmPoprawne(licznik)) { komunikat.textContent = 'Wpisz przebieg samymi cyframi albo zostaw puste pole.'; return km.focus(); }
-        if (spor) { komunikat.textContent = opisSprzecznosci(spor, dzis, 'Popraw liczbę.'); return km.focus(); }
+        if (km.value.trim() && !kmPoprawne(licznik)) { komunikat.textContent = 'Wpisz przebieg samymi cyframi albo zostaw puste pole.'; return app.pisz(km); }
+        if (spor) { komunikat.textContent = opisSprzecznosci(spor, dzis, 'Popraw liczbę.'); return app.pisz(km); }
         zapisz.disabled = true;
         const {id, wTrakcie, ...dane} = structuredClone(wpis), wynik = {...dane, dzien: dzis, km: licznik || null};
         try {

@@ -39,12 +39,12 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 :focus-visible{outline:3px solid var(--zolty);outline-offset:2px;box-shadow:0 0 0 2px var(--na-zoltym)}
 h1,h2,h3,#widoki button,#przybory button,#metka{font-family:"Barlow Semi Condensed",Barlow,"Arial Narrow",Arial,sans-serif;font-weight:600}
 
-/* Układ: telefon ma auto na górze i listę pod nim, laptop obok siebie. */
-#app{height:100%;display:grid;grid-template:"scena" minmax(0,51fr) "panel" minmax(0,49fr) "zakladki" auto/minmax(0,1fr)}
-#scena{grid-area:scena}
-#panel{grid-area:panel}
-#zakladki{grid-area:zakladki}
-#scena{position:relative;overflow:hidden;background:linear-gradient(var(--sciana) 0 34%,var(--lamperia) 34% 58%,var(--posadzka) 58%)}
+/* Układ: na telefonie scena sięga do zakładek, a jej dół przykrywa arkusz z panelem. Na laptopie panel stoi obok.
+   --polowa: tyle sceny zakrywa arkusz w położeniu, w którym strona się otwiera. */
+#app{height:100%;display:grid;grid-template:"scena" minmax(0,1fr) "zakladki" auto/minmax(0,1fr)}
+#scena{--polowa:50%;--widno:calc(100% - var(--polowa));grid-area:scena;position:relative;overflow:hidden;background:linear-gradient(var(--sciana) 0 calc(var(--widno)*.34),var(--lamperia) calc(var(--widno)*.34) calc(var(--widno)*.58),var(--posadzka) calc(var(--widno)*.58))}
+#arkusz{grid-area:scena;align-self:end;position:relative;z-index:2;display:flex;flex-direction:column;height:50%;border-radius:16px 16px 0 0;background:var(--panel);box-shadow:0 -4px 20px -8px rgba(0,0,0,.35)}
+#zakladki{grid-area:zakladki;position:relative;z-index:3}
 #plotno{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-4px}
 #plotno.trzyma{cursor:grabbing}
 #plotno.czesc{cursor:pointer}
@@ -60,7 +60,19 @@ h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;te
 #rentgen[aria-pressed=true]{background:var(--zolty);color:var(--na-zoltym)}
 .probka{width:26px;height:26px;border-radius:50%;background:var(--kolor,#a3161c);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.28),inset 0 6px 8px -4px rgba(255,255,255,.55)}
 
-#kolory{position:absolute;z-index:3;top:64px;right:16px;width:min(320px,calc(100% - 32px));max-height:calc(100% - 76px);overflow:auto;background:var(--panel);border-radius:14px;padding:14px 16px 12px}
+/* Uchwyt: 14 px nad krawędzią arkusza i 30 px w środku, żeby kciuk trafiał bez patrzenia. */
+#uchwyt{flex:none;position:relative;z-index:1;height:44px;margin:-14px 0 0;padding:0;border:0;background:none;cursor:grab;touch-action:none;outline-offset:-6px}
+#uchwyt:active{cursor:grabbing}
+#uchwyt::before{content:"";position:absolute;left:50%;top:22px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--cichy)}
+/* Pod wysokim arkuszem przyciski sceny nie są do użycia, także dla klawiatury i czytnika ekranu. */
+#przybory,#podpowiedz,#widoki{transition:opacity .2s,visibility .2s}
+#scena[data-przykryta] :is(#przybory,#podpowiedz,#widoki){opacity:0;visibility:hidden}
+/* Zwinięty arkusz pokazuje, co jest otwarte, a nie przyciski z dołu karty. */
+#panel .akcje{transition:opacity .15s,visibility .15s}
+#arkusz[data-zwiniety] .akcje{opacity:0;visibility:hidden}
+#arkusz[data-zwiniety] #panel{touch-action:none}
+
+#kolory{position:absolute;z-index:3;top:64px;right:16px;width:min(320px,calc(100% - 32px));max-height:calc(100% - 76px);overflow:auto;background:var(--panel);border-radius:14px;padding:14px 16px 12px;box-shadow:0 6px 28px -6px rgba(0,0,0,.45)}
 #kolory h2{margin:0 0 10px;font-size:19px;line-height:1.2}
 #probki{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 #probki button{height:48px;border:0;border-radius:10px;background:none;display:grid;place-items:center}
@@ -83,18 +95,18 @@ h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;te
 #metka.sama{background:var(--panel);color:var(--tusz)}
 #podpowiedz{margin:5px 0 0;max-width:24ch;font-size:16px;line-height:1.35}
 
-#postep{position:absolute;left:16px;right:16px;bottom:16px;display:grid;gap:8px;font-weight:500}
+#postep{position:absolute;left:16px;right:16px;bottom:calc(var(--polowa) + 82px);display:grid;gap:8px;font-weight:500}
 #postep i{display:block;height:8px;border-radius:4px;background:rgba(21,32,29,.22);overflow:hidden}
 #postep b{display:block;height:100%;width:0;background:var(--zolty)}
 #postep.blad{background:var(--panel);border-radius:10px;padding:12px 14px}
 #postep.blad i{display:none}
 
-/* Widoki auta leżą na dolnej krawędzi sceny. */
-#widoki{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;padding:3px;border-radius:25px;background:var(--panel)}
+/* Widoki auta leżą nad krawędzią arkusza i jadą razem z nim. */
+#widoki{position:absolute;left:50%;bottom:calc(var(--polowa) + 16px);transform:translateX(-50%);display:flex;padding:3px;border-radius:25px;background:var(--panel)}
 #widoki button{min-height:44px;padding:0 17px;border:0;border-radius:22px;background:none;font-size:18px}
 #widoki button[aria-pressed=true]{background:var(--tusz);color:var(--panel)}
 
-#panel{position:relative;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));outline:0}
+#panel{flex:1;min-height:0;position:relative;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));outline:0}
 #panel>*{padding-bottom:28px}
 #lista h2+p{margin:0 0 6px;color:var(--cichy);font-size:16px;line-height:1.4}
 #lista ul{list-style:none;margin:0;padding:0}
@@ -112,7 +124,7 @@ h1{margin:0;font-size:clamp(25px,6.6vw,40px);line-height:1.05;padding-top:7px;te
 
 /* Wiersze zadań. Numer wygląda tak samo jak pinezka na aucie. */
 #panel h2{margin:22px 0 2px;font-size:22px;line-height:1.15}
-#teraz h2{margin-top:14px}
+#teraz h2{margin-top:2px}
 #panel section>p{margin:0 0 6px;max-width:62ch}
 .zadania{list-style:none;margin:0;padding:0}
 .zadania li+li{border-top:1px solid var(--kreska)}
@@ -136,12 +148,12 @@ small b[data-status=ok]{color:var(--ok)}
 #kalendarz .odnosnik{padding:0}
 .nawyki{list-style:none;margin:0;padding:0;max-width:62ch}
 .nawyki li{padding:6px 0}
-.zaproszenie{margin-top:14px;padding:14px 16px 16px;background:var(--pole);border-radius:12px}
+.zaproszenie{margin-top:2px;padding:14px 16px 16px;background:var(--pole);border-radius:12px}
 #panel .zaproszenie h2{margin:0 0 4px}
 .zaproszenie p{margin:0 0 12px;max-width:58ch;line-height:1.4}
 
 /* Karta: część, zadanie, formularz albo krok przewodnika. */
-.widok{padding-top:6px}
+
 #wroc{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px 0 0;border:0;background:none;color:var(--cichy);font-weight:500}
 #karta h2{margin:2px 0 6px;font-size:clamp(27px,7vw,33px);line-height:1.08;outline:0}
 #karta .en{margin:-2px 0 14px;color:var(--cichy);font-size:15px}
@@ -240,13 +252,20 @@ label.drugi:has(+:focus-visible){outline:3px solid var(--zolty);outline-offset:2
 #przebieg form .drugi{background:none}
 #przebieg-stan{margin:10px 0 0;line-height:1.4}
 
-#powiadomienie{grid-area:panel;align-self:end;justify-self:center;z-index:4;display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);margin-bottom:12px;padding:4px 8px 4px 16px;border-radius:12px;background:var(--tusz);color:var(--panel);line-height:1.35}
+#powiadomienie{grid-area:scena;align-self:end;justify-self:center;z-index:4;display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);margin-bottom:12px;padding:4px 8px 4px 16px;border-radius:12px;background:var(--tusz);color:var(--panel);line-height:1.35}
 #powiadomienie:empty{display:none}
 #powiadomienie span{padding:9px 8px 9px 0}
 #powiadomienie button{flex:none;min-height:44px;padding:0 10px;border:0;background:none;font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 
 @media (min-width:900px),(min-width:640px) and (max-height:560px){
   #app{grid-template:"scena zakladki" auto "scena panel" minmax(0,1fr)/minmax(0,1fr) clamp(320px,31vw,440px)}
+  #scena{--polowa:0px}
+  #arkusz{grid-area:panel;align-self:stretch;height:auto;min-height:0;border-radius:0;box-shadow:none}
+  #uchwyt{display:none}
+  #powiadomienie{grid-area:panel}
+  #widoki{bottom:10px}
+  #teraz h2,.zaproszenie{margin-top:14px}
+  .widok{padding-top:6px}
   #zakladki{border-top:0;border-bottom:1px solid var(--kreska);padding:0 max(8px,env(safe-area-inset-right,0px)) 0 8px}
   #zakladki button{flex-direction:row;gap:7px;font-size:17px}
   #zakladki [aria-current]::before{top:auto;bottom:-1px;border-radius:4px 4px 0 0}

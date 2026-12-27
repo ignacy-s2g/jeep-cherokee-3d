@@ -67,16 +67,19 @@
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 7.5V12l3 2M4.5 12a7.5 7.5 0 1 1 2.4 5.5M4.5 12L2.6 9.8M4.5 12l2.3-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Historia</button>
   </nav>
 
-  <section id="panel" aria-label="Opieka i części">
-    <div id="auto">
-      <section id="teraz"></section>
-      <div id="stan-auta"></div>
-      <div id="lista"></div>
-    </div>
-    <div id="zadania" hidden></div>
-    <div id="historia" hidden></div>
-    <article id="karta" hidden></article>
-  </section>
+  <div id="arkusz">
+    <button id="uchwyt" type="button" aria-controls="panel"></button>
+    <section id="panel" aria-label="Opieka i części">
+      <div id="auto">
+        <section id="teraz"></section>
+        <div id="stan-auta"></div>
+        <div id="lista"></div>
+      </div>
+      <div id="zadania" hidden></div>
+      <div id="historia" hidden></div>
+      <article id="karta" hidden></article>
+    </section>
+  </div>
   <div id="powiadomienie" role="status"></div>
 </main>
 

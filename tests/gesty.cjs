@@ -36,13 +36,15 @@ async function film(b, srv, {w = 390, h = 844, dotyk = w < 900, spokojnie = fals
     async do(x, y) { await wyslij(() => s.mouse.move(x, y), `pointermove ${gdzie(x, y)}`); },
     async precz() { await s.mouse.up(); },
   };
+  // Bez czekania na zdarzenie: gdy przeglądarka zaczyna przewijać listę, strona przestaje dostawać ruchy palca.
+  const surowy = async (type, x, y) => { await cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{id: 0, x, y}]}); await s.waitForTimeout(0).catch(() => {}); await s.evaluate(() => 0); };
   const poza = () => s.evaluate(() => window.scenaTest.test.orbita());
   const nacisnij = wzor => s.evaluate(w => document.querySelector(w).click(), wzor);      // s.click czeka na klatki, a zegar stoi
   async function stoi(ile = 400) {
     for (let i = 0; i < ile; i += 10) { if (await s.evaluate(() => window.scenaTest.test.spokoj())) return true; await klatki(10); }
     return false;
   }
-  return {s, k, bledy, klatki, palec, poza, nacisnij, stoi, wyslij};
+  return {s, k, bledy, klatki, palec, surowy, poza, nacisnij, stoi, wyslij};
 }
 
 module.exports = ({sprawdz}) => {
@@ -176,7 +178,7 @@ module.exports = ({sprawdz}) => {
   async function dwaPalce(b, srv) {
     const f = await film(b, srv), {s, palec, klatki, poza, stoi} = f;
     await stoi();
-    const r = await s.evaluate(() => { const r = document.getElementById('plotno').getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; });
+    const r = await s.evaluate(() => { const r = document.getElementById('plotno').getBoundingClientRect(), t = window.scenaTest.test, e = t.naEkran(t.orbita().cel); return {x: r.x + e.x, y: r.y + e.y}; });
     const r0 = (await poza()).r;
     await palec.na(r.x - 50, r.y);
     await palec.na(r.x + 50, r.y, 1);
@@ -243,3 +245,4 @@ module.exports = ({sprawdz}) => {
     gesty_inne: async (b, srv) => { await dwaPalce(b, srv); await kolko(b, srv); await bezRuchu(b, srv); },
   };
 };
+Object.assign(module.exports, {KLATKA, blisko, film});

@@ -183,10 +183,12 @@ module.exports = ({sprawdz, stan}) => {
     await s.fill('#notatka', '<b>wkład</b> & uszczelka');
     await s.setInputFiles('#zdjecia', await duzeZdjecie(s));
     await s.waitForSelector('.zdjecia img');
+    const wysokosc = () => s.getAttribute('#uchwyt', 'aria-label'), przed = await wysokosc();
     await s.evaluate(() => window.udawany.nowaWersja());
     await czekaj(s, '#karta h2', /Zrobione: filtr/);
     await s.waitForFunction(() => document.getElementById('notatka').value);
     sprawdz('nowa wersja strony: formularz zostaje wypełniony', await s.inputValue('#dzien') === dzien(200) && await s.inputValue('#zrobione-km') === '180 500' && await s.inputValue('#koszt') === '1 250,50');
+    sprawdz('nowa wersja strony: arkusz zostaje tak wysoko, jak był przy pisaniu', /cały ekran/.test(przed) && await wysokosc() === przed, `${przed} → ${await wysokosc()}`);
     await s.setInputFiles('#zdjecia', await duzeZdjecie(s));
     await glowny(s);
     await toast(/Zapisane/);

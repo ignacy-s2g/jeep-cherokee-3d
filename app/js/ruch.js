@@ -1,4 +1,5 @@
 // Ruch jak w prawdziwym świecie: sprężyny, ślizg po puszczeniu palca i miękki opór na granicy. Czas w ms, bez dotykania strony.
+// Na końcu jedna pętla klatek dla całej strony.
 
 export const ZWALNIANIE = .997;                               // na ms, między szybką (.99) a zwykłą listą (.998): auto płynie jeszcze ok. sekundy
 const POWROT = 400;                                           // ms: tak szybko rzecz wraca zza granicy
@@ -93,4 +94,43 @@ export function stworzSlad() {
       return {x: (b.x - a.x) / dt, y: (b.y - a.y) / dt};
     },
   };
+}
+
+/* ---------- klatki ---------- */
+
+// Wszystko, co się rusza, liczy się w jednej klatce i w stałej kolejności: najpierw arkusz, potem auto.
+// Dzięki temu auto ustawia się do tej wysokości arkusza, którą widać razem z nim, a nie do poprzedniej.
+const kolejka = [];
+let klatkaId = 0, trwa = false;
+function takt(t) {
+  klatkaId = 0;
+  trwa = true;
+  try {
+    for (let i = 0; i < kolejka.length; i++) {
+      const f = kolejka[i];
+      kolejka[i] = null;
+      f?.(t);
+    }
+  } finally {
+    trwa = false;
+    if (kolejka.some(Boolean)) klatkaId = requestAnimationFrame(takt);
+  }
+}
+
+/** Woła `krok(ile ms od poprzedniej klatki, czas)`, dopóki zwraca true. `rusz` budzi pętlę. */
+export function stworzPetle(miejsce, krok) {
+  let czeka = false, poprzednia = 0;
+  function klatka(t) {
+    czeka = false;
+    const dalej = krok(poprzednia ? Math.min(100, t - poprzednia) : 1000 / 60, t);
+    poprzednia = dalej ? t : 0;
+    if (dalej) rusz();
+  }
+  function rusz() {
+    if (czeka) return;
+    czeka = true;
+    kolejka[miejsce] = klatka;
+    if (!klatkaId && !trwa) klatkaId = requestAnimationFrame(takt);
+  }
+  return {rusz, get czeka() { return czeka; }};
 }

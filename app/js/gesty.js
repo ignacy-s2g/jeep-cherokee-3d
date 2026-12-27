@@ -83,6 +83,7 @@ export function stworzOrbite({canvas, kamera, trafiony, podloga, spokojnie, odsw
   canvas.addEventListener('pointermove', e => {
     const p = palce.get(e.pointerId);
     if (!p) return;
+    if (e.pointerType === 'mouse' && !e.buttons) return puszczone(e);      // przycisk puszczony poza ramką strony
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     p.x = e.clientX;
     p.y = e.clientY;
@@ -118,8 +119,7 @@ export function stworzOrbite({canvas, kamera, trafiony, podloga, spokojnie, odsw
     dolec(400);
     if (e.type === 'pointerup' && !d.wiele && !d.obrot && e.timeStamp - d.t < DOTKNIECIE.ms) naDotkniecie();
   }
-  canvas.addEventListener('pointerup', puszczone);
-  canvas.addEventListener('pointercancel', puszczone);
+  for (const koniec of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(koniec, puszczone);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   /* --- kółko i gładzik --- */

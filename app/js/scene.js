@@ -1,7 +1,7 @@
 // Scena 3D: garaż, auto, kamera i wybór części.
 // Układ: x = strona kierowcy, y = góra, z = przód auta, metry.
 import * as T from '../vendor/three.js';
-import {stworzOs} from './ruch.js';
+import {stworzOs, stworzPetle} from './ruch.js';
 import {stworzOrbite} from './gesty.js';
 
 const RAD = Math.PI / 180;
@@ -164,11 +164,13 @@ function kontur() {
 
 /* ---------- scena ---------- */
 
-export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZadanie, naPostep, naUtrate}) {
+// zaslona(): ile dołu sceny zakrywa arkusz teraz i ile przy połowie ekranu. Na laptopie nic.
+// naDotyk(): zwraca true, gdy dotknięcie znaczyło coś innego niż wybór części.
+export async function stworzScene({canvas, nakladka, zaslona, dane, naDotyk, naWybor, naNazwe, naZadanie, naPostep, naUtrate}) {
   const renderer = new T.WebGLRenderer({canvas, antialias: true, stencil: true, powerPreference: 'high-performance'});
   renderer.toneMapping = T.NeutralToneMapping;
   const scena = new T.Scene();
-  const kamera = new T.PerspectiveCamera(28, 1, .1, 90);
+  const kamera = new T.PerspectiveCamera(28, 1, .1, 90), POL_KATA = Math.tan(14 * RAD);
   const slonce = new T.DirectionalLight(0xffffff, 1.6);
   slonce.position.set(3, 6, 4);
   const lampa = new T.DirectionalLight(0xffffff, 0);          // świeci od spodu, gdy auto jest w górze
@@ -178,7 +180,10 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
   const {grupa: pokoj, farby, cien} = garaz();
   scena.add(pokoj);
 
-  let szer = 1, wys = 1, dol = 0, zajete = {x: 0, y: 0};       // dol: wysokość paska widoków, zajete: lewy dolny róg przycisków
+  let szer = 1, wys = 1, zajete = {x: 0, y: 0};                // zajete: lewy dolny róg przycisków
+  // Dół płótna leży pod arkuszem. widno: ile sceny widać przy połowie ekranu, zakryte: ile jej ruchomy arkusz przykrywa teraz,
+  // listwa: wysokość paska widoków, dol: wszystko, co zajmuje dół.
+  let widno = 1, zakryte = 0, listwa = 0, dol = 0;
   const stan = {widok: 'nadwozie', rentgen: false, czesc: null, cel: null};
   const srodowisko = {lakier: new T.Color('#383648'), perla: true, grillWKolorze: true};
 
@@ -334,7 +339,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
   /* --- kamera --- */
   let zmiana = null, wlasnyKadr = false;                      // wlasnyKadr: ktoś sam ustawił kamerę
   const osMaski = stworzOs(), osPodnosnika = stworzOs();
-  const ciasno = () => Math.min(1.7, Math.max(.92, 1.32 / kamera.aspect));   // węższy ekran, dalsza kamera
+  const ciasno = () => Math.min(1.7, Math.max(.92, 1.32 * widno / szer));    // węższy ekran, dalsza kamera
   const orbita = stworzOrbite({
     canvas, kamera, odswiez,
     spokojnie: () => spokojnie.matches,
@@ -348,14 +353,16 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
       return podPalcem.punkt;
     },
     naWlasnyKadr: () => { wlasnyKadr = true; },
-    naDotkniecie: () => dotkniete(podPalcem),
+    naDotkniecie: () => { if (!naDotyk()) dotkniete(podPalcem); },
   });
   const wRuchu = () => orbita.leci || !osMaski.stoi || !osPodnosnika.stoi;
   // Zbliżyć można się o połowę, oddalić zawsze aż do całego auta.
   const granice = r => ({el: GRANICE[stan.widok] ?? GRANICE.inne, r: [Math.max(.6, r * .45), Math.max(r, odleglosc(WIDOKI.nadwozie)) * 1.3]});
+  let zwykle = 1;                                             // odległość, od której liczą się granice zbliżania
   function lec({cel, az, el, r}, odpowiedz) {
     const teraz = orbita.teraz();
     wlasnyKadr = false;
+    zwykle = r;
     // Dłuższa droga trwa trochę dłużej, żeby oko za nią nadążyło.
     const obrot = Math.hypot(Math.sin((az * RAD - teraz.az) / 2) * 2, el * RAD - teraz.el);
     orbita.lec({cel: [...cel], az: az * RAD, el: el * RAD, r, granice: granice(r)}, odpowiedz ?? 460 + 110 * Math.min(2, obrot));
@@ -387,16 +394,14 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
   }
 
   /* --- pętla rysowania: tylko gdy coś się rusza --- */
-  let klatkaId = 0, spoczynekId = 0, poprzedniaKlatka = 0;
-  function odswiez() {
-    if (!klatkaId) klatkaId = requestAnimationFrame(klatka);
-  }
-  function klatka(t) {
-    klatkaId = 0;
-    const dt = poprzedniaKlatka ? Math.min(100, t - poprzedniaKlatka) : 1000 / 60;
+  let spoczynekId = 0;
+  const petla = stworzPetle(1, klatka);
+  function odswiez() { petla.rusz(); }
+  function klatka(dt, t) {
     if (!osMaski.stoi) { osMaski.krok(dt); maska.rotation.x = osMaski.x; }
     if (!osPodnosnika.stoi) { osPodnosnika.krok(dt); unies(osPodnosnika.x); }
     orbita.krok(dt);
+    kadr();
     let ruch = wRuchu();
     if (zmiana) {                                             // przygaszenie i kontur
       zmiana.t0 ||= t;
@@ -406,15 +411,14 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
       if (k >= 1) zmiana = null;
       ruch = true;
     }
-    poprzedniaKlatka = ruch ? t : 0;
     renderer.render(scena, kamera);
     rysujNakladke();
     zmierz(t, ruch);
     clearTimeout(spoczynekId);
     ktora = 0;
     inaczej = kropkiGotowe = false;
-    if (ruch) odswiez();
-    else spoczynekId = setTimeout(sprawdzKropki, 90);
+    if (!ruch) spoczynekId = setTimeout(sprawdzKropki, 90);
+    return ruch;
   }
 
   /* --- płynność: pomiar i ewentualne zmniejszenie rozdzielczości --- */
@@ -443,20 +447,32 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     const przed = ciasno();
     szer = canvas.clientWidth || 1;
     wys = canvas.clientHeight || 1;
+    widno = wys - zaslona().polowa;
     const p = nakladka.przycisk;
     zajete = {x: p.offsetLeft, y: p.offsetTop + p.offsetHeight};
-    dol = wys - nakladka.pasek.offsetTop;
+    listwa = widno - nakladka.pasek.offsetTop;
     for (const k of [...kontury, ...konturyZarzacych]) k.userData.ustaw();
     renderer.setPixelRatio(gestosc);
     renderer.setSize(szer, wys, false);
     kamera.aspect = szer / wys;
-    kamera.setViewOffset(szer, wys, 0, dol / 2, szer, wys);  // środek kadru nad paskiem widoków
-    const po = ciasno();
-    if (przed !== po) {
-      const r = stan.czesc || wlasnyKadr ? orbita.domR * po / przed : odleglosc(WIDOKI[stan.widok]);
-      orbita.skaluj(r / orbita.domR, granice(r));
-    }
+    kamera.fov = 2 * Math.atan(POL_KATA * wys / widno) / RAD;  // wielkość auta zależy od połowy ekranu, nie od całego płótna
+    kadr(przed);
     odswiez();
+  }
+  // Środek kadru jest nad paskiem widoków. Gdy arkusz opada, auto zjeżdża razem z nim. Powyżej połowy arkusz tylko je przykrywa.
+  let uklad = '';
+  function kadr(przed = ciasno()) {
+    const po = ciasno(), z = zaslona(), ile = Math.min(z.teraz, z.polowa), nowy = [szer, wys, widno, ile, listwa].join();
+    if (nowy === uklad) return;
+    uklad = nowy;
+    zakryte = ile;
+    dol = ile + listwa;
+    kamera.setViewOffset(szer, wys, 0, dol / 2, szer, wys);
+    renderer.setScissorTest(ile > 0);                         // tego, co pod arkuszem, nie rysujemy: 48 px zapasu na szybki ruch
+    renderer.setScissor(0, Math.max(0, ile - 48), szer, wys);
+    const swoj = stan.czesc || wlasnyKadr, r = swoj ? orbita.domR * po / przed : odleglosc(WIDOKI[stan.widok]);
+    zwykle = swoj ? zwykle * po / przed : r;
+    orbita.skaluj(r / orbita.domR, granice(zwykle));
   }
 
   /* --- wybór części --- */
@@ -465,7 +481,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     v.copy(p).project(kamera);
     return {x: (v.x * .5 + .5) * szer, y: (-v.y * .5 + .5) * wys, z: v.z};
   };
-  const zPrzodu = p => p.z > -1 && p.z < 1 && p.x > 0 && p.x < szer && p.y > 0 && p.y < wys;
+  const zPrzodu = p => p.z > -1 && p.z < 1 && p.x > 0 && p.x < szer && p.y > 0 && p.y < wys - zakryte;
   function trafienie(x, y) {
     mysz.set(x / szer * 2 - 1, 1 - y / wys * 2);
     promien.setFromCamera(mysz, kamera);
@@ -534,7 +550,7 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
       if (!naj || koszt < naj.koszt) naj = {nazwa, x, y, koszt};
     }
     bok = naj?.nazwa ?? '';
-    return naj ?? {x: px, y: e.y > wys / 2 ? Math.max(M, zajete.y + 6) : wys - dol - mh - M};
+    return naj ?? {x: px, y: e.y > (wys - zakryte) / 2 ? Math.max(M, zajete.y + 6) : wys - dol - mh - M};
   }
   // Numery zadań: te same, co na liście „Teraz”. Na widoku nadwozia widać je także przez blachę.
   const ODSTEP_NUMEROW = 34;
@@ -708,15 +724,17 @@ export async function stworzScene({canvas, nakladka, dane, naWybor, naNazwe, naZ
     lakier(kolor, perla) { srodowisko.lakier.set(kolor); srodowisko.perla = perla; pomaluj(); },
     grill(wKolorze) { srodowisko.grillWKolorze = wKolorze; pomaluj(); },
     motyw,
+    zaslonieto() { const z = zaslona(); if (Math.min(z.teraz, z.polowa) !== zakryte) odswiez(); },   // arkusz się ruszył
     stan: () => ({widok: stan.widok, rentgen: stan.rentgen, czesc: stan.czesc?.id ?? null}),
     // do testów: czy scena stoi i gdzie na ekranie jest część
     test: {
-      spokoj: () => !wRuchu() && !zmiana && !klatkaId && kropkiGotowe,
+      spokoj: () => !wRuchu() && !zmiana && !petla.czeka && kropkiGotowe,
       kamera: id => doCzesci(czesci.get(id), klucz(czesci.get(id)), 0),
       poz: () => kamera.position.toArray(),
       orbita: () => ({...orbita.teraz(), leci: orbita.leci, maska: osMaski.x, podnosnik: osPodnosnika.x}),
       dotkniete: (x, y) => trafienie(x, y)?.point.toArray(),
       naEkran: p => naEkran(new T.Vector3(...p)),
+      widno: () => ({wys, zakryte, dol}),
       kolory: () => ['lakier', 'grill'].map(n => '#' + wzorce.get(n).color.getHexString()),
       kropki: () => kropki.filter(k => k.i.classList.contains('widac')).map(k => k.c.id),
       gdzie: id => naEkran(punkty.get(klucz(czesci.get(id)))),

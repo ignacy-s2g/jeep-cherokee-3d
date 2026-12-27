@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ZWALNIANIE, dokad, opor, stworzOs, stworzSlad} from '../app/js/ruch.js';
+import {ZWALNIANIE, dokad, opor, stworzOs, stworzPetle, stworzSlad} from '../app/js/ruch.js';
 
 const jedz = (os, ms, dt = 1000 / 60) => { for (let t = 0; t < ms - 1e-9; t += dt) os.krok(Math.min(dt, ms - t)); return os; };
 const blisko = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} zamiast ${b}`);
@@ -151,4 +151,55 @@ test('ślizg przez granicę: ten sam tor przy 60 i 120 klatkach', () => {
   });
   assert.ok(a.x > 50);
   blisko(a.x, b.x); blisko(a.v, b.v);
+});
+
+// Udawane klatki: każda zamówiona funkcja czeka na `klatka(t)`.
+function klatki() {
+  const zamowione = [];
+  globalThis.requestAnimationFrame = f => zamowione.push(f);
+  return {klatka: t => zamowione.splice(0).forEach(f => f(t)), get ile() { return zamowione.length; }};
+}
+
+test('pętla: arkusz liczy się przed sceną i budzi ją w tej samej klatce', () => {
+  const k = klatki(), kolej = [];
+  const scena = stworzPetle(1, () => { kolej.push('scena'); return false; });
+  const arkusz = stworzPetle(0, () => { kolej.push('arkusz'); scena.rusz(); return false; });
+  scena.rusz();
+  arkusz.rusz();
+  assert.equal(k.ile, 1, 'jedna klatka na oboje');
+  k.klatka(16);
+  assert.deepEqual(kolej, ['arkusz', 'scena']);
+  assert.equal(k.ile, 0, 'nic się nie rusza, więc następnej klatki nie ma');
+  arkusz.rusz();
+  k.klatka(32);
+  assert.deepEqual(kolej, ['arkusz', 'scena', 'arkusz', 'scena']);
+});
+
+test('pętla: podaje czas od poprzedniej klatki i zatrzymuje się, gdy krok skończył', () => {
+  const k = klatki(), czasy = [];
+  let zostalo = 4;
+  const p = stworzPetle(0, (dt, t) => { czasy.push([dt, t]); return --zostalo > 0; });
+  p.rusz();
+  p.rusz();
+  assert.ok(p.czeka);
+  for (const t of [1000, 1008, 1020, 1520]) k.klatka(t);
+  assert.deepEqual(czasy.map(c => c[1]), [1000, 1008, 1020, 1520]);
+  blisko(czasy[0][0], 1000 / 60);
+  assert.deepEqual(czasy.slice(1).map(c => c[0]), [8, 12, 100], 'po przerwie najwyżej 100 ms, żeby nic nie przeskoczyło');
+  assert.ok(!p.czeka && k.ile === 0);
+  zostalo = 1;
+  p.rusz();
+  k.klatka(9000);
+  blisko(czasy.at(-1)[0], 1000 / 60);
+});
+
+test('pętla: błąd w jednym kroku nie zatrzymuje drugiego', () => {
+  const k = klatki();
+  let scena = 0;
+  const a = stworzPetle(0, () => { throw new Error('arkusz'); }), s = stworzPetle(1, () => { scena++; return false; });
+  a.rusz();
+  s.rusz();
+  assert.throws(() => k.klatka(16), /arkusz/);
+  k.klatka(32);
+  assert.equal(scena, 1);
 });

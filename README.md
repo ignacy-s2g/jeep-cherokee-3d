@@ -18,6 +18,7 @@ Działa: model 3D z opisanymi częściami, terminy serwisu, kontrola miesięczna
 | `app/js/schedule.js`, `vin.js`, `ics.js` | liczenie terminów, odczyt VIN i plik do Kalendarza, bez dotykania strony |
 | `app/js/store.js` | zapis w bazie strony w Claude, wspólny dla telefonu i komputera |
 | `app/js/scene.js`, `gesty.js`, `ruch.js` | scena 3D, obracanie i przybliżanie palcem, sprężyny i ślizg |
+| `app/js/arkusz.js` | panel na telefonie: arkusz, który idzie za palcem i staje na trzech wysokościach |
 | `app/js/tasks.js`, `forms.js`, `history.js`, `photos.js` | ekrany: zadania i przewodnik, formularze, historia i dane auta, zdjęcia |
 | `model/` | skrypty, które budują model 3D, i gotowy `xj.glb` do podglądu |
 | `tests/` | testy liczenia i strony w Chromium. `udawany-claude.js` zastępuje bazę, pliki i zdjęcia z Claude |

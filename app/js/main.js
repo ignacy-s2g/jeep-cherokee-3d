@@ -6,6 +6,7 @@ import {kartaUwagi, kartaZadania, miejsceNumeru, naTeraz, rysujTeraz, rysujZadan
 import {kartaGotowe, kartaPrzewodnika, kartaStartu, kartaZrobione, panelPrzebiegu} from './forms.js';
 import {kartaDanych, kartaOdczytu, kartaWpisu, przypomnienie, rysujHistorie} from './history.js';
 import {stworzZdjecia} from './photos.js';
+import {stworzArkusz} from './arkusz.js';
 
 const $ = id => document.getElementById(id);
 const KLUCZ = 'jeep.wyglad';
@@ -23,6 +24,7 @@ const wyglad = {lakier: 'TCN', grillWKolorze: true, ...pamiec.czytaj()};
 if (!LAKIERY.some(l => l.kod === wyglad.lakier)) wyglad.lakier = 'TCN';
 
 let scena = null, widok = 'nadwozie', rentgen = false, uklad = '';
+const arkusz = stworzArkusz({arkusz: $('arkusz'), uchwyt: $('uchwyt'), panel: $('panel'), scena: $('scena'), pasek: $('widoki'), naRuch: () => scena?.zaslonieto()});
 
 const [dane, tresc, wartosci] = await Promise.all(['parts', 'tasks', 'specs'].map(n => fetch(`data/${n}.json`).then(r => r.json()))).catch(() => {
   blad3D('Nie udało się wczytać opisów. Sprawdź połączenie i odśwież stronę.');
@@ -47,6 +49,7 @@ const app = {
   pliki: () => pliki ?? {save: async () => { throw {code: 'brak'}; }},
   przypomnienie: () => przypomnienie(app),
   otworz, wroc, zastap, dokad, nowyEkran, pokazNaAucie, powiadom, zakladka: zmienZakladke,
+  pisz: arkusz.pisz, poPisaniu: arkusz.poPisaniu,
 };
 window.claude?.use?.('downloads').then(p => { pliki = p; }, () => {});
 
@@ -78,6 +81,7 @@ function otworz(k) {
   zapamietaj();
   dodaj(k);
   pokaz();
+  arkusz.odslon();
 }
 function dodaj(k) {
   const nowa = {...k, el: el('div', {class: 'widok', 'data-rodzaj': k.rodzaj})};
@@ -99,8 +103,10 @@ function zastap(k, nowa) {
   stos().splice(stos().indexOf(k), 1);
   dodaj(nowa);
   pokaz();
+  arkusz.odslon();
 }
 function zmienZakladke(nazwa) {
+  arkusz.odslon();
   if (nazwa === zakladka && !stos().length) return $('panel').scrollTo({top: 0, behavior: 'smooth'});
   if (nazwa === zakladka) stos().length = 0; else zapamietaj();
   zakladka = nazwa;
@@ -127,6 +133,7 @@ function pokaz(zPowrotem) {
   $('panel').scrollTop = zPowrotem ? przewiniecie : 0;
   const naCzym = (zPowrotem && skad && cel.querySelector(`[data-k="${CSS.escape(skad)}"]`)) || (k && k.el.querySelector('h2'));
   naCzym?.focus({preventScroll: true});
+  arkusz.poPisaniu();
   zamknijKolory();
   $('podpowiedz').hidden = !!k || $('podpowiedz').dataset.byla === '1' || !scena;
   ustawScene();
@@ -136,6 +143,7 @@ function nowyEkran(k) {
   if (wierzch() !== k) return;
   $('panel').scrollTop = 0;
   k.el.querySelector('h2')?.focus({preventScroll: true});
+  arkusz.poPisaniu();
   ustawScene();
 }
 
@@ -268,7 +276,7 @@ $('widoki').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b) pokazWidok(b.dataset.widok);
 });
-$('rentgen').addEventListener('click', () => { zamknijKolory(); przeswietl(!rentgen); });
+$('rentgen').addEventListener('click', () => przeswietl(!rentgen));
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('kolory').hidden) { zamknijKolory(); $('lakier').focus(); }
@@ -318,7 +326,9 @@ $('lakier').addEventListener('click', () => {
   $('kolory').hidden = !otworz;
   $('lakier').setAttribute('aria-expanded', otworz);
 });
-$('plotno').addEventListener('pointerdown', () => { zamknijKolory(); $('podpowiedz').hidden = true; $('podpowiedz').dataset.byla = '1'; });
+// Okno koloru zamyka dotknięcie czegokolwiek innego.
+for (const co of ['pointerdown', 'focusin']) document.addEventListener(co, e => { if (!e.target.closest?.('#kolory, #lakier')) zamknijKolory(); }, true);
+$('plotno').addEventListener('pointerdown', () => { $('podpowiedz').hidden = true; $('podpowiedz').dataset.byla = '1'; });
 ustawLakier();
 
 /* ---------- 3D ---------- */
@@ -331,9 +341,15 @@ function blad3D(tekst) {
 try {
   const {stworzScene} = await import('./scene.js');
   scena = await stworzScene({
-    canvas: $('plotno'),
+    canvas: $('plotno'), zaslona: arkusz.zaslona,
     nakladka: {kropki: $('kropki'), numery: $('numery'), metka: $('metka'), odnosnik: $('odnosnik'), cel: $('cel'), przycisk: $('przybory'), pasek: $('widoki')},
     dane,
+    // Nad wysokim arkuszem został tylko pasek sceny: dotknięcie ją odsłania, zamiast wybierać część, której prawie nie widać.
+    naDotyk: () => {
+      if (arkusz.obok || arkusz.nazwa !== 'wysoko') return false;
+      arkusz.ustaw('polowa');
+      return true;
+    },
     naWybor: (id, obiekt) => dotknietaCzesc(id, obiekt),
     naZadanie: dotknietyNumer,
     naNazwe: obiekt => { if (/^maska/.test(obiekt)) pokazWidok(widok === 'silnik' ? 'nadwozie' : 'silnik'); },
@@ -368,11 +384,12 @@ try {
 // Numeru VIN nie przenosimy: strona obiecuje, że go nie zapisuje.
 const pola = () => [...$('karta').querySelectorAll('input:not([type=file], #vin), textarea, select')].filter(p => p.type !== 'radio' || p.checked).map(p => [p.type === 'radio' ? `input[name="${p.name}"][value="${p.value}"]` : `#${p.id}`, p.value]);
 const migawka = () => ({
-  widok, rentgen, zakladka, pola: pola(), km: przebieg.wpisywane(),
+  widok, rentgen, zakladka, wysokosc: arkusz.nazwa, pola: pola(), km: przebieg.wpisywane(),
   stosy: Object.fromEntries(Object.entries(zakladki).map(([n, z]) => [n, z.stos.map(({el: _, widok: __, obiekt, skad, ...k}) => k)])),
 });
 async function odtworz(d) {
   if (!d?.stosy) return;
+  arkusz.ustaw(d.wysokosc, true);
   for (let i = 0; i < 100 && magazyn.stan.status === 'laczenie'; i++) await new Promise(ok => setTimeout(ok, 100));
   if (d.widok !== widok) pokazWidok(d.widok);
   if (d.rentgen) przeswietl(true);

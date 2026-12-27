@@ -70,10 +70,10 @@ async function karty(b, srv, opis, reszta) {
     if (w.ile < WIDAC) slabo.push(`${c.id} ${(w.ile * 100).toFixed(0)}% ${w.punkt}`);
     if (/undefined|null|NaN|\[object/.test(await s.innerText('#karta'))) dziury.push(c.id);
     const m = await s.evaluate(id => {
-      const r = document.getElementById('metka').getBoundingClientRect(), p = document.getElementById('scena').getBoundingClientRect();
+      const r = document.getElementById('metka').getBoundingClientRect(), p = document.getElementById('scena').getBoundingClientRect(), a = document.getElementById('arkusz').getBoundingClientRect();
       const g = window.scenaTest.test.gdzie(id), k = document.getElementById('przybory').getBoundingClientRect(), n = document.getElementById('widoki').getBoundingClientRect();
       return {
-        wSrodku: r.left >= p.left && r.right <= p.right && r.top >= p.top && r.bottom <= p.bottom,
+        wSrodku: r.left >= p.left && r.right <= p.right && r.top >= p.top && r.bottom <= (a.left < p.right ? a.top : p.bottom),
         zaslania: g.x > r.left - p.left && g.x < r.right - p.left && g.y > r.top - p.top && g.y < r.bottom - p.top,
         naPrzycisku: r.right > k.left && r.top < k.bottom && r.bottom > k.top || r.bottom > n.top,
       };
@@ -115,6 +115,8 @@ async function przeglad(b, srv, opis, claude) {
   }
   await k.close();
 }
+
+const osobno = s => s.evaluate(() => document.getElementById('postep').getBoundingClientRect().bottom <= document.getElementById('widoki').getBoundingClientRect().top);
 
 async function drobne(b, srv) {
   // 3. Palec obok części, zamknięta maska, sama nazwa, Escape.
@@ -254,10 +256,19 @@ async function drobne(b, srv) {
     const {s, k} = await otworz(b, srv.adres, {bez3D: true});
     await s.waitForSelector('#postep.blad', {timeout: 30000});
     sprawdz('bez 3D: jest wyjaśnienie', /działają bez niego/.test(await s.textContent('#postep-opis')));
+    sprawdz('bez 3D: wyjaśnienie nie zasłania przycisków widoków', await osobno(s), 'nachodzą na siebie');
     await s.click('#lista [data-czesc="plyn_hamulcowy"]');
     sprawdz('bez 3D: karta się otwiera', await naglowek(s) === 'Płyn hamulcowy');
     await s.click('#wroc');
     sprawdz('bez 3D: lista wraca', await s.isVisible('#lista'));
+    await k.close();
+  }
+  for (const [w, h] of [[360, 640], [844, 390], [1440, 900]]) {
+    const k = await b.newContext({viewport: {width: w, height: h}}), s = await k.newPage();
+    await s.route('**/model/xj.json', () => {});               // model nigdy nie dochodzi
+    await s.goto(srv.adres);
+    await s.waitForSelector('#lista [data-czesc]');
+    sprawdz(`wczytywanie, ${w}×${h}: pasek postępu stoi nad przyciskami widoków`, await s.isVisible('#postep') && await osobno(s), 'nachodzą na siebie');
     await k.close();
   }
 
@@ -311,7 +322,7 @@ async function rozmiary(b, srv) {
 async function numery(b, srv) {
   const {s, k, bledy} = await otworz(b, srv.adres, {skala: .5, claude: {baza: przyklad()}});
   const pinezki = () => s.evaluate(() => {
-    const p = document.getElementById('scena').getBoundingClientRect(), zajete = ['przybory', 'widoki', 'tytul'].map(id => document.getElementById(id).getBoundingClientRect());
+    const p = document.getElementById('scena').getBoundingClientRect(), zajete = ['przybory', 'widoki', 'tytul', 'arkusz'].map(id => document.getElementById(id).getBoundingClientRect());
     return [...document.querySelectorAll('#numery .widac')].map(e => [e, e.getBoundingClientRect()])
       .map(([e, r]) => ({nr: e.textContent.trim(), x: r.x + r.width / 2 - p.x, y: r.y + r.height / 2 - p.y, pod: r.left < p.left || r.right > p.right || r.top < p.top || r.bottom > p.bottom || zajete.some(z => r.right > z.left && r.left < z.right && r.bottom > z.top && r.top < z.bottom)}));
   });
@@ -335,7 +346,7 @@ async function numery(b, srv) {
   await k.close();
 }
 
-const ekrany = require('./ekrany.cjs')({sprawdz, stan}), gesty = require('./gesty.cjs')({sprawdz});
+const ekrany = require('./ekrany.cjs')({sprawdz, stan}), gesty = require('./gesty.cjs')({sprawdz}), arkusz = require('./arkusz.cjs')({sprawdz, uklad});
 const kolejno = (...lista) => async (b, srv) => { for (const f of lista) await f(b, srv); };
 const ekrany_a = kolejno(ekrany.start, ekrany.przebieg), ekrany_b = ekrany.zrobione, ekrany_c = kolejno(ekrany.dwaokna, ekrany.historia), ekrany_d = kolejno(ekrany.bezzapisu, ekrany.nawigacja);
 
@@ -343,7 +354,7 @@ const CZESCI = {
   telefon: (b, srv) => karty(b, srv, 'telefon', 0), telefon2: (b, srv) => karty(b, srv, 'telefon', 1),
   laptop: (b, srv) => karty(b, srv, 'laptop', 0), laptop2: (b, srv) => karty(b, srv, 'laptop', 1),
   przeglad: async (b, srv) => { await przeglad(b, srv, 'telefon', {}); await przeglad(b, srv, 'laptop', {baza: przyklad()}); await numery(b, srv); },
-  drobne, rozmiary, ekrany_a, ekrany_b, ekrany_c, ekrany_d, przewodnik: ekrany.przewodnik, ...gesty,
+  drobne, rozmiary, ekrany_a, ekrany_b, ekrany_c, ekrany_d, przewodnik: ekrany.przewodnik, ...gesty, ...arkusz,
 };
 
 async function jedna(nazwa) {
