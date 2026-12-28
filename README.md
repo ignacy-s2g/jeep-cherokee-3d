@@ -1,8 +1,35 @@
-# Jeep
+# Jeep Cherokee 3D
 
-Prywatna strona 3D do dbania o Jeepa Cherokee Sport 1999 (4.0L, automat AW4, 4x4 NV231).
+Strona, która pomaga dbać o Jeepa Cherokee Sport z 1999 roku (4.0L, automat, 4x4). Klikasz część na modelu 3D i widzisz, co z nią zrobić, kiedy i jak.
 
-Działa: model 3D z opisanymi częściami, terminy serwisu, kontrola miesięczna krok po kroku na modelu, historia ze zdjęciami i przypomnienie do Kalendarza. W planie: mapa rdzy, objawy i odczyt z auta.
+![Widok auta z listą zadań](docs/zdjecia/nadwozie.png)
+
+## Co potrafi
+
+- pokazuje auto z zewnątrz, komorę silnika i spód, z opisem części
+- liczy terminy serwisu z przebiegu i dat
+- prowadzi przez kontrolę miesięczną krok po kroku, na modelu
+- zapisuje historię serwisów ze zdjęciami i robi przypomnienie do Kalendarza
+
+![Komora silnika](docs/zdjecia/silnik.png)
+
+![Trzy widoki na telefonie](docs/zdjecia/telefon.png)
+
+Dane na zrzutach są zmyślone. Sama strona działa prywatnie, na koncie właściciela w Claude. W planie: mapa rdzy, objawy i odczyt parametrów z auta.
+
+## Kto co zrobił
+
+Pomysł, wymagania, decyzje, zdjęcia auta, próby na iPhonie i wyłapane błędy są moje. Kod, model 3D, testy i notatki z instrukcji napisał Claude według moich wskazówek.
+
+| Moja decyzja | Co z niej wynikło |
+|---|---|
+| Odrzucony pierwszy plan: „przeczytaj każdą stronę” | lektura całej instrukcji serwisowej (1948 stron) i lista jej sprzeczności |
+| Najpierw terminy, potem rdza | zakres i kolejność etapów |
+| Próba na iPhonie przed dalszą pracą | zostaje własny model 3D, bez kupowania gotowego |
+| Osiem zdjęć auta do porównania | poprawione listwy, lusterka, lampy i kierunkowskazy |
+| „To nie jest mój silnik” | komora silnika zbudowana od nowa według wersji europejskiej |
+
+Historia zmian pokazuje pracę krok po kroku.
 
 - [Plan](docs/plan.md): etapy, decyzje, sposób sprawdzania
 - [Notatki z instrukcji serwisowej](docs/notatki-z-instrukcji.md): fakty z numerami stron PDF
@@ -53,3 +80,5 @@ Przebieg, wpisy i zdjęcia są w bazie strony w Claude, nie w repozytorium. Czyt
 ## Prawa autorskie
 
 Instrukcja serwisowa w PDF jest chroniona i nie trafia do repozytorium ani na stronę. Są tu tylko fakty z numerem strony i własne opisy. three.js (MIT) i czcionka Barlow (OFL) mają swoje licencje obok plików.
+
+Kod jest do wglądu, bez zgody na dalsze użycie. Projekt nie jest związany z producentem auta.
